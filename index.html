@@ -22,23 +22,26 @@
         <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-semibold text-xl shadow-sm">☀</div>
         <div>
           <h1 class="font-semibold text-base text-gray-800 leading-tight tracking-wide">旅遊官網兼部落格產生器</h1>
-          <p class="text-xs text-gray-400">柔和暖色系 · 圖片自動轉 WebP · 一鍵匯出 Vercel 靜態部署包</p>
+          <p class="text-xs text-gray-400">清晰穩重版面 · 圖片自動轉 WebP · 支援一鍵推送 GitHub 自動上線</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100/70 text-sm font-medium transition flex items-center gap-1.5">
-          <span>📂 匯入舊 ZIP 繼續改</span>
+        <label class="cursor-pointer px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100/70 text-sm font-medium transition flex items-center gap-1.5">
+          <span>📂 匯入 ZIP</span>
           <input type="file" id="importZipInput" accept=".zip" class="hidden" onchange="importFromZip(event)" />
         </label>
-        <button onclick="openStandaloneCropper()" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-white text-amber-700 hover:bg-amber-50 text-sm font-medium transition">
-          ✂️ 裁圖工具
+        <button onclick="openStandaloneCropper()" class="px-3 py-2 rounded-xl border border-amber-200 bg-white text-amber-700 hover:bg-amber-50 text-sm font-medium transition">
+          ✂️ 裁圖
         </button>
-        <button onclick="previewHome()" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium transition">
+        <button onclick="previewHome()" class="px-3 py-2 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium transition">
           👁️ 預覽首頁
         </button>
-        <button onclick="exportZip()" id="exportBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm transition flex items-center gap-1.5">
-          <span>📦 一鍵匯出部署 ZIP</span>
+        <button onclick="exportZip()" id="exportBtn" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium transition flex items-center gap-1.5">
+          <span>📦 備份 ZIP</span>
+        </button>
+        <button onclick="openGithubModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <span>🚀 發布到 GitHub</span>
         </button>
       </div>
     </div>
@@ -215,6 +218,63 @@
   </div>
 
 
+  <!-- GitHub One-Click Deploy & Sync Modal -->
+  <div id="githubModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">🚀 GitHub 一鍵發布與同步</h3>
+          <p class="text-xs text-slate-500 mt-0.5">直接推送全新檔案快照到 GitHub，舊檔會自動清除，並觸發 Vercel 自動上線</p>
+        </div>
+        <button onclick="closeGithubModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-500 flex items-center justify-center text-lg">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub 帳號 (Owner)</label>
+            <input id="gh_owner" type="text" placeholder="例如：yourname" oninput="saveGithubConfig()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">專案名稱 (Repository)</label>
+            <input id="gh_repo" type="text" placeholder="例如：ivytour-website" oninput="saveGithubConfig()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">分支 (Branch)</label>
+            <input id="gh_branch" type="text" value="main" oninput="saveGithubConfig()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">更新備註 (Commit 訊息)</label>
+            <input id="gh_msg" type="text" value="更新官網內容" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            GitHub Personal Access Token (Fine-grained PAT)
+          </label>
+          <input id="gh_token" type="password" placeholder="貼上 github_pat_ 開頭的金鑰..." oninput="saveGithubConfig()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">🔒 金鑰只會安全保存在你這台電腦的瀏覽器 (localStorage) 中，絕不會寫入網站檔案或上傳。</p>
+        </div>
+
+        <div id="ghStatusBox" class="hidden rounded-xl p-3.5 text-xs leading-relaxed border"></div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button id="ghPushBtn" onclick="pushToGithub()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition">
+            🚀 一鍵發布（覆蓋並清除舊檔）
+          </button>
+          <button id="ghPullBtn" onclick="pullFromGithub()" class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+            ⬇️ 從 GitHub 載入舊資料
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
   <!-- Embedded Image Cropper Modal -->
   <div id="cropperModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-amber-100">
@@ -381,6 +441,231 @@ let state = {
   ]
 };
 
+// ================= GITHUB API ONE-CLICK DEPLOY & SYNC =================
+const GH_STORAGE_KEY = 'ivytour_github_deploy_config_v1';
+
+function loadGithubConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GH_STORAGE_KEY) || '{}');
+    document.getElementById('gh_owner').value = saved.owner || '';
+    document.getElementById('gh_repo').value = saved.repo || '';
+    document.getElementById('gh_branch').value = saved.branch || 'main';
+    document.getElementById('gh_token').value = saved.token || '';
+  } catch (e) {}
+}
+
+function saveGithubConfig() {
+  const cfg = {
+    owner: document.getElementById('gh_owner').value.trim(),
+    repo: document.getElementById('gh_repo').value.trim(),
+    branch: document.getElementById('gh_branch').value.trim() || 'main',
+    token: document.getElementById('gh_token').value.trim()
+  };
+  localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(cfg));
+  return cfg;
+}
+
+function openGithubModal() {
+  loadGithubConfig();
+  document.getElementById('ghStatusBox').classList.add('hidden');
+  document.getElementById('githubModal').classList.remove('hidden');
+}
+
+function closeGithubModal() {
+  document.getElementById('githubModal').classList.add('hidden');
+}
+
+function setGhStatus(type, htmlMsg) {
+  const box = document.getElementById('ghStatusBox');
+  box.classList.remove('hidden', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-green-50', 'border-green-200', 'text-green-800', 'bg-red-50', 'border-red-200', 'text-red-800');
+  if (type === 'loading') box.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+  if (type === 'success') box.classList.add('bg-green-50', 'border-green-200', 'text-green-800');
+  if (type === 'error') box.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+  box.innerHTML = htmlMsg;
+}
+
+function getReferencedImageIds() {
+  const ids = new Set();
+  if (state.settings.heroImage) ids.add(state.settings.heroImage);
+  (state.tours || []).forEach(t => { if (t.coverImage) ids.add(t.coverImage); });
+  (state.posts || []).forEach(p => {
+    if (p.coverImage) ids.add(p.coverImage);
+    (p.blocks || []).forEach(b => { if (b.type === 'img' && b.imageId) ids.add(b.imageId); });
+  });
+  (state.partners || []).forEach(pt => { if (pt.image) ids.add(pt.image); });
+  return ids;
+}
+
+async function ghFetch(url, token, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(options.headers || {})
+    }
+  });
+  if (!res.ok) {
+    let errText = `${res.status} ${res.statusText}`;
+    try {
+      const errJson = await res.json();
+      if (errJson.message) errText += ` — ${errJson.message}`;
+    } catch (_) {}
+    throw new Error(errText);
+  }
+  return res.json();
+}
+
+async function pushToGithub() {
+  const cfg = saveGithubConfig();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    return setGhStatus('error', '❌ 請填寫完整的 GitHub 帳號、專案名稱與 Token。');
+  }
+  const commitMsg = document.getElementById('gh_msg').value.trim() || '更新官網內容';
+  const pushBtn = document.getElementById('ghPushBtn');
+  const pullBtn = document.getElementById('ghPullBtn');
+  pushBtn.disabled = true; pullBtn.disabled = true;
+
+  try {
+    const apiBase = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+
+    setGhStatus('loading', '⏳ (1/4) 正在連線 GitHub 取得最新分支資訊...');
+    let latestCommitSha;
+    try {
+      const refData = await ghFetch(`${apiBase}/git/ref/heads/${encodeURIComponent(cfg.branch)}`, cfg.token);
+      latestCommitSha = refData.object.sha;
+    } catch (e) {
+      throw new Error(`找不到分支 "${cfg.branch}"（請確認帳號/專案名稱/Token 權限是否正確，且專案內至少有一個初始檔案例如 README.md）。原始錯誤：${e.message}`);
+    }
+
+    // 準備所有要發布的檔案（只保留目前有使用到的圖片，自動淘汰廢棄圖片）
+    const filesToUpload = [
+      { path: 'index.html', content: generateHomeHtml(false), encoding: 'utf-8' },
+      { path: 'tours.html', content: generateToursListHtml(), encoding: 'utf-8' },
+      { path: 'blog.html', content: generateBlogListHtml(), encoding: 'utf-8' },
+      { path: 'sitemap.xml', content: generateSitemapXml(), encoding: 'utf-8' },
+      { path: 'site-data.json', content: JSON.stringify(state, null, 2), encoding: 'utf-8' }
+    ];
+    state.tours.forEach(t => {
+      filesToUpload.push({ path: `tours/${t.id}.html`, content: generateTourDetailHtml(t), encoding: 'utf-8' });
+    });
+    state.posts.forEach(p => {
+      filesToUpload.push({ path: `blog/${p.id}.html`, content: generatePostDetailHtml(p), encoding: 'utf-8' });
+    });
+
+    const usedImgs = getReferencedImageIds();
+    for (const filename of usedImgs) {
+      const dataUrl = imagesStore[filename];
+      if (dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        if (base64) {
+          filesToUpload.push({ path: `images/${filename}`, content: base64, encoding: 'base64' });
+        }
+      }
+    }
+
+    // 上傳每個檔案建立 Blob
+    const treeItems = [];
+    for (let idx = 0; idx < filesToUpload.length; idx++) {
+      const f = filesToUpload[idx];
+      setGhStatus('loading', `⏳ (2/4) 正在上傳檔案 (${idx + 1}/${filesToUpload.length})：<b>${escHtml(f.path)}</b>`);
+      const blob = await ghFetch(`${apiBase}/git/blobs`, cfg.token, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: f.content, encoding: f.encoding })
+      });
+      treeItems.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+
+    // 建立全新 Tree（不傳 base_tree，代表用這次的清單完全取代整個 repo，自動清空所有舊檔！）
+    setGhStatus('loading', '⏳ (3/4) 正在建立全新網站檔案結構（自動清除舊檔）...');
+    const newTree = await ghFetch(`${apiBase}/git/trees`, cfg.token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tree: treeItems })
+    });
+
+    // 建立 Commit 並更新分支指標
+    setGhStatus('loading', '⏳ (4/4) 正在寫入版本並推送到 GitHub...');
+    const newCommit = await ghFetch(`${apiBase}/git/commits`, cfg.token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: commitMsg,
+        tree: newTree.sha,
+        parents: [latestCommitSha]
+      })
+    });
+
+    await ghFetch(`${apiBase}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, cfg.token, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sha: newCommit.sha })
+    });
+
+    setGhStatus('success', `✅ <b>發布成功！</b>已上傳 ${filesToUpload.length} 個檔案並自動清理舊檔。<br>Vercel 會在約 15～30 秒內自動完成網站更新。<br><a href="https://github.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}" target="_blank" class="underline font-semibold mt-1 inline-block">前往 GitHub 查看專案 →</a>`);
+  } catch (err) {
+    setGhStatus('error', `❌ 發布失敗：${escHtml(err.message)}`);
+  } finally {
+    pushBtn.disabled = false; pullBtn.disabled = false;
+  }
+}
+
+async function pullFromGithub() {
+  const cfg = saveGithubConfig();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    return setGhStatus('error', '❌ 請先填寫 GitHub 帳號、專案名稱與 Token。');
+  }
+  const pushBtn = document.getElementById('ghPushBtn');
+  const pullBtn = document.getElementById('ghPullBtn');
+  pushBtn.disabled = true; pullBtn.disabled = true;
+
+  try {
+    const apiBase = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+    setGhStatus('loading', '⏳ 正在從 GitHub 讀取 site-data.json...');
+    const dataRes = await fetch(`${apiBase}/contents/site-data.json?ref=${encodeURIComponent(cfg.branch)}`, {
+      headers: {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github.raw+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      }
+    });
+    if (!dataRes.ok) throw new Error(`找不到 site-data.json (${dataRes.status})`);
+    const loadedState = await dataRes.json();
+    state = loadedState;
+
+    const imgIds = Array.from(getReferencedImageIds());
+    for (let i = 0; i < imgIds.length; i++) {
+      const id = imgIds[i];
+      setGhStatus('loading', `⏳ 正在下載圖片 (${i + 1}/${imgIds.length})：${escHtml(id)}`);
+      const imgRes = await fetch(`${apiBase}/contents/images/${encodeURIComponent(id)}?ref=${encodeURIComponent(cfg.branch)}`, {
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github.raw+json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        }
+      });
+      if (imgRes.ok) {
+        const blob = await imgRes.blob();
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+        imagesStore[id] = dataUrl;
+      }
+    }
+
+    renderAll();
+    setGhStatus('success', `✅ <b>載入完成！</b>已同步 GitHub 上的最新資料與 ${imgIds.length} 張圖片，可以開始編輯了。`);
+  } catch (err) {
+    setGhStatus('error', `❌ 載入失敗：${escHtml(err.message)}`);
+  } finally {
+    pushBtn.disabled = false; pullBtn.disabled = false;
+  }
+}
+
 // ================= EMBEDDED IMAGE CROPPER (VANILLA JS) =================
 const cropperState = {
   img: null,
@@ -439,20 +724,6 @@ function openStandaloneCropper() {
   document.getElementById('cropperApplyBtn').classList.add('hidden');
   document.getElementById('cropperModal').classList.remove('hidden');
   cropperDraw();
-}
-
-function openCropperFromInput(event, callback, targetW = 1200, targetH = 750) {
-  const file = event.target.files[0];
-  if (!file) return;
-  cropperState.onApplyCallback = callback;
-  cropperState.targetW = targetW;
-  cropperState.targetH = targetH;
-  document.getElementById('cropWInput').value = targetW;
-  document.getElementById('cropHInput').value = targetH;
-  document.getElementById('cropperApplyBtn').classList.remove('hidden');
-  document.getElementById('cropperModal').classList.remove('hidden');
-  loadFileIntoCropper(file);
-  event.target.value = '';
 }
 
 function cropperLoadFile(event) {
@@ -576,7 +847,6 @@ function cropperDownload() {
   a.click();
 }
 
-// Drag events for cropper
 (function initCropperDrag() {
   const wrap = document.getElementById('cropperCanvasWrap');
   const start = (x, y) => {
@@ -1475,9 +1745,13 @@ async function exportZip() {
     state.posts.forEach(p => blogFolder.file(`${p.id}.html`, generatePostDetailHtml(p)));
 
     const imgFolder = zip.folder('images');
-    for (const [filename, dataUrl] of Object.entries(imagesStore)) {
-      const base64 = dataUrl.split(',')[1];
-      if (base64) imgFolder.file(filename, base64, { base64: true });
+    const usedImgs = getReferencedImageIds();
+    for (const filename of usedImgs) {
+      const dataUrl = imagesStore[filename];
+      if (dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        if (base64) imgFolder.file(filename, base64, { base64: true });
+      }
     }
 
     const blob = await zip.generateAsync({ type: 'blob' });
@@ -1488,7 +1762,7 @@ async function exportZip() {
   } catch (e) {
     alert('匯出失敗：' + e.message);
   }
-  btn.disabled = false; btn.innerHTML = '<span>📦 一鍵匯出部署 ZIP</span>';
+  btn.disabled = false; btn.innerHTML = '<span>📦 備份 ZIP</span>';
 }
 
 async function importFromZip(event) {
@@ -1502,13 +1776,16 @@ async function importFromZip(event) {
     state = JSON.parse(jsonText);
 
     const imgPromises = [];
-    zip.folder('images').forEach((relPath, f) => {
-      if (!f.dir) {
-        imgPromises.push(f.async('base64').then(b64 => {
-          imagesStore[relPath] = 'data:image/webp;base64,' + b64;
-        }));
-      }
-    });
+    const imgFolder = zip.folder('images');
+    if (imgFolder) {
+      imgFolder.forEach((relPath, f) => {
+        if (!f.dir) {
+          imgPromises.push(f.async('base64').then(b64 => {
+            imagesStore[relPath] = 'data:image/webp;base64,' + b64;
+          }));
+        }
+      });
+    }
     await Promise.all(imgPromises);
     renderAll();
     alert('✅ 已成功載入舊專案資料與圖片！');
