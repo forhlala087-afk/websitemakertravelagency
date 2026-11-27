@@ -916,6 +916,17 @@ function syncSettings() {
   });
 }
 
+// --- REORDER HELPERS ---
+function moveItem(arr, from, to) {
+  if (to < 0 || to >= arr.length) return;
+  const [item] = arr.splice(from, 1);
+  arr.splice(to, 0, item);
+}
+function moveTour(idx, dir) { moveItem(state.tours, idx, idx + dir); renderTours(); }
+function movePost(idx, dir) { moveItem(state.posts, idx, idx + dir); renderBlog(); }
+function moveBlock(postIdx, blockIdx, dir) { moveItem(state.posts[postIdx].blocks, blockIdx, blockIdx + dir); renderBlog(); }
+function movePartner(idx, dir) { moveItem(state.partners, idx, idx + dir); renderPartners(); }
+
 // --- TOURS ---
 function addTour() {
   state.tours.unshift({
@@ -946,7 +957,11 @@ function renderTours() {
     <div class="card p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-amber-100/80 pb-2">
         <span class="font-medium text-amber-700">行程 #${i+1}</span>
-        <button onclick="deleteTour(${i})" class="text-xs text-red-500 hover:underline">🗑 刪除</button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="moveTour(${i}, -1)" ${i===0?'disabled':''} class="px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600 hover:bg-amber-50 disabled:opacity-30">↑</button>
+          <button onclick="moveTour(${i}, 1)" ${i===state.tours.length-1?'disabled':''} class="px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600 hover:bg-amber-50 disabled:opacity-30">↓</button>
+          <button onclick="deleteTour(${i})" class="ml-1 text-xs text-red-500 hover:underline">🗑 刪除</button>
+        </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="md:col-span-2">
@@ -1041,7 +1056,11 @@ function renderBlog() {
     <div class="card p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-amber-100/80 pb-2">
         <span class="font-medium text-amber-700">文章 #${i+1}</span>
-        <button onclick="deletePost(${i})" class="text-xs text-red-500 hover:underline">🗑 刪除文章</button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="movePost(${i}, -1)" ${i===0?'disabled':''} class="px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600 hover:bg-amber-50 disabled:opacity-30">↑</button>
+          <button onclick="movePost(${i}, 1)" ${i===state.posts.length-1?'disabled':''} class="px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600 hover:bg-amber-50 disabled:opacity-30">↓</button>
+          <button onclick="deletePost(${i})" class="ml-1 text-xs text-red-500 hover:underline">🗑 刪除文章</button>
+        </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="md:col-span-3">
@@ -1081,15 +1100,21 @@ function renderBlog() {
       <div class="bg-amber-50/40 rounded-xl p-4 space-y-3 border border-amber-100/80">
         <div class="text-xs font-medium text-gray-600">文章內容積木</div>
         ${p.blocks.map((b, bi) => {
+          const ctrl = `
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveBlock(${i},${bi},-1)" ${bi===0?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↑</button>
+              <button onclick="moveBlock(${i},${bi},1)" ${bi===p.blocks.length-1?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↓</button>
+              <button onclick="removeBlock(${i},${bi})" class="ml-1 text-xs text-red-400 hover:text-red-600">✕</button>
+            </div>`;
           if (b.type === 'h2') return `
             <div class="bg-white p-3 rounded-lg border border-gray-200/80 flex gap-2 items-center">
-              <span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-medium">小標題</span>
+              <span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-medium shrink-0">小標題</span>
               <input value="${escAttr(b.content)}" oninput="state.posts[${i}].blocks[${bi}].content=this.value" class="flex-1 border border-gray-200 rounded px-2 py-1 text-sm font-medium" placeholder="輸入小標題..." />
-              <button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+              ${ctrl}
             </div>`;
           if (b.type === 'p') return `
             <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-1">
-              <div class="flex justify-between"><span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">內文段落</span><button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button></div>
+              <div class="flex justify-between items-center"><span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">內文段落</span>${ctrl}</div>
               <textarea rows="3" oninput="state.posts[${i}].blocks[${bi}].content=this.value" class="w-full border border-gray-200 rounded px-2 py-1 text-sm" placeholder="輸入段落文字...">${escHtml(b.content)}</textarea>
             </div>`;
           if (b.type === 'img') return `
@@ -1099,7 +1124,7 @@ function renderBlog() {
                   <span class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">圖片</span>
                   <span class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded">建議尺寸：1200 × 800 px（3:2 或 4:3）</span>
                 </div>
-                <button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                ${ctrl}
               </div>
               <div class="flex flex-wrap items-center gap-3">
                 <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.posts[${i}].blocks[${bi}].imageId=id; renderBlog(); }, 1400)" class="text-xs" />
@@ -1110,7 +1135,7 @@ function renderBlog() {
             </div>`;
           if (b.type === 'video') return `
             <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-1">
-              <div class="flex justify-between"><span class="text-xs bg-pink-50 text-pink-700 px-2 py-0.5 rounded">IG Reels / YouTube 影片連結</span><button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button></div>
+              <div class="flex justify-between items-center"><span class="text-xs bg-pink-50 text-pink-700 px-2 py-0.5 rounded">IG Reels / YouTube 影片連結</span>${ctrl}</div>
               <input value="${escAttr(b.url||'')}" oninput="state.posts[${i}].blocks[${bi}].url=this.value" class="w-full border border-gray-200 rounded px-2 py-1 text-sm" placeholder="貼上 YouTube 或 Instagram Reel 網址..." />
             </div>`;
           return '';
@@ -1153,7 +1178,11 @@ function renderPartners() {
     <div class="card p-5 space-y-3">
       <div class="flex items-center justify-between border-b border-amber-100/80 pb-2">
         <span class="font-medium text-amber-700">合作夥伴 #${i+1}</span>
-        <button onclick="deletePartner(${i})" class="text-xs text-red-500 hover:underline">🗑 刪除</button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="movePartner(${i}, -1)" ${i===0?'disabled':''} class="px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600 hover:bg-amber-50 disabled:opacity-30">↑</button>
+          <button onclick="movePartner(${i}, 1)" ${i===state.partners.length-1?'disabled':''} class="px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600 hover:bg-amber-50 disabled:opacity-30">↓</button>
+          <button onclick="deletePartner(${i})" class="ml-1 text-xs text-red-500 hover:underline">🗑 刪除</button>
+        </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
@@ -1244,6 +1273,8 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
       color: #334155;
       letter-spacing: 0.01em;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900">
@@ -1452,8 +1483,12 @@ function generateHomeHtml(inlineMode = false) {
         </div>
         <a href="tours.html" class="inline-flex items-center text-sm font-semibold text-amber-600 hover:text-amber-700 transition">查看全部行程 →</a>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
-        ${state.tours.slice(0, 6).map(t => renderTourCard(t, '', inlineMode)).join('')}
+      <div class="relative">
+        <button type="button" id="tours-prev" aria-label="上一個行程" class="hidden md:hidden absolute -left-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-md text-slate-700 hover:text-amber-600 items-center justify-center text-xl font-bold">‹</button>
+        <div id="tours-slider" class="flex md:grid md:grid-cols-3 gap-5 md:gap-7 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-smooth no-scrollbar pb-2">
+          ${state.tours.slice(0, 6).map(t => `<div class="w-[86%] sm:w-[65%] md:w-auto shrink-0 snap-center flex [&>a]:w-full">${renderTourCard(t, '', inlineMode)}</div>`).join('')}
+        </div>
+        <button type="button" id="tours-next" aria-label="下一個行程" class="hidden md:hidden absolute -right-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-md text-slate-700 hover:text-amber-600 items-center justify-center text-xl font-bold">›</button>
       </div>
     </div>
   </section>
@@ -1468,8 +1503,12 @@ function generateHomeHtml(inlineMode = false) {
         </div>
         <a href="blog.html" class="inline-flex items-center text-sm font-semibold text-amber-600 hover:text-amber-700 transition">閱讀更多文章 →</a>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
-        ${state.posts.slice(0, 6).map(p => renderPostCard(p, '', inlineMode)).join('')}
+      <div class="relative">
+        <button type="button" id="blog-prev" aria-label="上一篇文章" class="hidden md:hidden absolute -left-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-md text-slate-700 hover:text-amber-600 items-center justify-center text-xl font-bold">‹</button>
+        <div id="blog-slider" class="flex md:grid md:grid-cols-3 gap-5 md:gap-7 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-smooth no-scrollbar pb-2">
+          ${state.posts.slice(0, 6).map(p => `<div class="w-[86%] sm:w-[65%] md:w-auto shrink-0 snap-center flex [&>a]:w-full">${renderPostCard(p, '', inlineMode)}</div>`).join('')}
+        </div>
+        <button type="button" id="blog-next" aria-label="下一篇文章" class="hidden md:hidden absolute -right-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-md text-slate-700 hover:text-amber-600 items-center justify-center text-xl font-bold">›</button>
       </div>
     </div>
   </section>
@@ -1574,7 +1613,38 @@ function generateHomeHtml(inlineMode = false) {
       </div>
 
     </div>
-  </section>`;
+  </section>
+  <script>
+    (function() {
+      function initSlider(sliderId, prevId, nextId) {
+        const el = document.getElementById(sliderId);
+        const prev = document.getElementById(prevId);
+        const next = document.getElementById(nextId);
+        if (!el || !prev || !next) return;
+        function updateArrows() {
+          const canScroll = el.scrollWidth > el.clientWidth + 8;
+          if (!canScroll) {
+            prev.classList.add('hidden'); prev.classList.remove('flex');
+            next.classList.add('hidden'); next.classList.remove('flex');
+            return;
+          }
+          const showPrev = el.scrollLeft > 10;
+          const showNext = el.scrollLeft + el.clientWidth < el.scrollWidth - 10;
+          prev.classList.toggle('hidden', !showPrev);
+          prev.classList.toggle('flex', showPrev);
+          next.classList.toggle('hidden', !showNext);
+          next.classList.toggle('flex', showNext);
+        }
+        prev.addEventListener('click', () => el.scrollBy({ left: -el.clientWidth * 0.88, behavior: 'smooth' }));
+        next.addEventListener('click', () => el.scrollBy({ left: el.clientWidth * 0.88, behavior: 'smooth' }));
+        el.addEventListener('scroll', updateArrows, { passive: true });
+        window.addEventListener('resize', updateArrows);
+        setTimeout(updateArrows, 100);
+      }
+      initSlider('tours-slider', 'tours-prev', 'tours-next');
+      initSlider('blog-slider', 'blog-prev', 'blog-next');
+    })();
+  <\/script>`;
 
   return buildLayout({
     title: '',
