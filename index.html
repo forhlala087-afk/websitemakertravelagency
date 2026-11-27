@@ -950,6 +950,33 @@ function deleteTour(idx) {
   renderTours();
 }
 
+function getTourPlans(t) {
+  if (Array.isArray(t.plans) && t.plans.length > 0) return t.plans;
+  return [{ name: '標準方案', price: t.price || '', bookingUrl: t.bookingUrl || '' }];
+}
+
+function addTourPlan(tourIdx) {
+  const t = state.tours[tourIdx];
+  if (!Array.isArray(t.plans) || t.plans.length === 0) {
+    t.plans = [];
+    if (t.price || t.bookingUrl) {
+      t.plans.push({ name: '方案一', price: t.price || '', bookingUrl: t.bookingUrl || '' });
+    }
+  }
+  t.plans.push({ name: `方案 ${t.plans.length + 1}`, price: 'NT$ 1,500 起', bookingUrl: t.bookingUrl || 'https://ivytour.rezio.shop/' });
+  renderTours();
+}
+
+function removeTourPlan(tourIdx, planIdx) {
+  state.tours[tourIdx].plans.splice(planIdx, 1);
+  renderTours();
+}
+
+function moveTourPlan(tourIdx, planIdx, dir) {
+  moveItem(state.tours[tourIdx].plans, planIdx, planIdx + dir);
+  renderTours();
+}
+
 function renderTours() {
   updateCounts();
   const container = document.getElementById('toursList');
@@ -965,10 +992,48 @@ function renderTours() {
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="md:col-span-2">
-          <label class="text-xs text-gray-500">行程標題</label>
-          <input value="${escAttr(t.title)}" oninput="state.tours[${i}].title=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+          <label class="text-xs text-gray-500">詳細行程介紹</label>
+          <textarea rows="4" oninput="state.tours[${i}].description=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(t.description)}</textarea>
         </div>
-        <div>
+      </div>
+
+      <!-- 多方案、價格與預訂連結 -->
+      <div class="bg-amber-50/40 rounded-xl p-4 space-y-3 border border-amber-100/80">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-gray-700">💰 行程方案與價格（可設定多種方案與對應連結）</div>
+            <div class="text-[11px] text-gray-400">若有設定方案，官網將顯示可切換的方案選單；首頁卡片會自動顯示第一個方案的價格</div>
+          </div>
+          <button type="button" onclick="addTourPlan(${i})" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 hover:bg-amber-50 font-medium shrink-0">＋ 新增方案</button>
+        </div>
+        ${(t.plans && t.plans.length) ? t.plans.map((pl, pi) => `
+          <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-medium">方案 ${pi + 1}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="moveTourPlan(${i},${pi},-1)" ${pi===0?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↑</button>
+                <button type="button" onclick="moveTourPlan(${i},${pi},1)" ${pi===t.plans.length-1?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↓</button>
+                <button type="button" onclick="removeTourPlan(${i},${pi})" class="ml-1 text-xs text-red-400 hover:text-red-600">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div>
+                <label class="text-[11px] text-gray-400">方案名稱（例如：遊覽車團體行）</label>
+                <input value="${escAttr(pl.name)}" oninput="state.tours[${i}].plans[${pi}].name=this.value" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] text-gray-400">價格（例如：NT$ 1,880 起）</label>
+                <input value="${escAttr(pl.price)}" oninput="state.tours[${i}].plans[${pi}].price=this.value" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] text-gray-400">此方案預訂連結</label>
+                <input value="${escAttr(pl.bookingUrl)}" oninput="state.tours[${i}].plans[${pi}].bookingUrl=this.value" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm" />
+              </div>
+            </div>
+          </div>
+        `).join('') : '<div class="text-xs text-gray-400">目前未設定多方案（將使用上方的預設價格與預訂連結）。</div>'}
+      </div>
+    </div>
           <label class="text-xs text-gray-500">網址代稱 (英文/數字，例如 penghu-3day)</label>
           <input value="${escAttr(t.id)}" oninput="state.tours[${i}].id=this.value.replace(/[^a-zA-Z0-9-_]/g,'')" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
         </div>
@@ -1363,7 +1428,7 @@ function renderTourCard(t, prefix, inlineMode) {
         <p class="text-sm text-slate-600 line-clamp-2 leading-relaxed">${escHtml(t.summary)}</p>
       </div>
       <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between">
-        <span class="text-amber-600 font-bold text-lg">${escHtml(t.price)}</span>
+        <span class="text-amber-600 font-bold text-lg">${escHtml((t.plans && t.plans.length && t.plans[0].price) ? t.plans[0].price : t.price)}</span>
         <span class="text-xs font-semibold text-slate-500 group-hover:text-amber-600 transition">查看詳情 →</span>
       </div>
     </div>
@@ -1700,17 +1765,48 @@ function generateTourDetailHtml(t) {
         </div>
       </div>
       <aside class="lg:col-span-4">
-        <div class="sticky top-24 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
-          <div>
-            <div class="text-xs font-medium text-slate-500">參考價格</div>
-            <div class="text-2xl font-bold text-amber-600 mt-1">${escHtml(t.price)}</div>
-          </div>
-          <a href="${escAttr(t.bookingUrl || s.lineUrl)}" target="_blank" class="block w-full text-center py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">立即線上預訂</a>
-          <a href="${escAttr(s.lineUrl)}" target="_blank" class="block w-full text-center py-3 rounded-xl border border-green-600 text-green-700 hover:bg-green-50 font-semibold text-sm transition">💬 加 LINE 詢問詳情</a>
-        </div>
+        ${(() => {
+          const plans = getTourPlans(t);
+          const first = plans[0];
+          return `
+          <div class="sticky top-24 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">
+            <div>
+              <div class="text-xs font-semibold text-slate-500 mb-2.5">方案類型</div>
+              <div class="space-y-2">
+                ${plans.map((pl, idx) => `
+                  <button type="button" onclick="selectTourPlan(this)"
+                    data-price="${escAttr(pl.price || t.price)}"
+                    data-url="${escAttr(pl.bookingUrl || t.bookingUrl || s.lineUrl)}"
+                    class="plan-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition flex items-center justify-between gap-2 ${idx === 0 ? 'border-2 border-amber-500 bg-amber-50/70 text-amber-900 font-bold' : 'border border-slate-200 bg-white text-slate-700 hover:border-amber-300 font-medium'}">
+                    <span>${escHtml(pl.name || ('方案 ' + (idx + 1)))}</span>
+                    <span class="text-xs text-amber-600 shrink-0">${escHtml(pl.price || '')}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="pt-4 border-t border-slate-100">
+              <div class="text-xs font-medium text-slate-500">參考價格</div>
+              <div id="plan-price" class="text-2xl font-bold text-amber-600 mt-1">${escHtml(first.price || t.price)}</div>
+            </div>
+            <div class="space-y-2.5">
+              <a id="plan-book-btn" href="${escAttr(first.bookingUrl || t.bookingUrl || s.lineUrl)}" target="_blank" class="block w-full text-center py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">立即線上預訂</a>
+              <a href="${escAttr(s.lineUrl)}" target="_blank" class="block w-full text-center py-3 rounded-xl border border-green-600 text-green-700 hover:bg-green-50 font-semibold text-sm transition">💬 加 LINE 詢問詳情</a>
+            </div>
+          </div>`;
+        })()}
       </aside>
     </div>
-  </article>`;
+  </article>
+  <script>
+    function selectTourPlan(btn) {
+      document.querySelectorAll('.plan-opt-btn').forEach(function(b) {
+        b.className = 'plan-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition flex items-center justify-between gap-2 border border-slate-200 bg-white text-slate-700 hover:border-amber-300 font-medium';
+      });
+      btn.className = 'plan-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition flex items-center justify-between gap-2 border-2 border-amber-500 bg-amber-50/70 text-amber-900 font-bold';
+      document.getElementById('plan-price').textContent = btn.dataset.price || '';
+      document.getElementById('plan-book-btn').href = btn.dataset.url || '#';
+    }
+  <\/script>`;
   return buildLayout({
     title: t.title,
     desc: t.summary,
