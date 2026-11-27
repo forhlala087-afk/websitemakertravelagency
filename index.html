@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅遊官網兼部落格產生器 | Ivy TouR Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: #FFFDF8; color: #374151; }
+    .tab-btn.active { background-color: #F59E0B; color: #FFFFFF; font-weight: 500; }
+    .card { background: #FFFFFF; border: 1px solid #F5EAD6; border-radius: 1rem; box-shadow: 0 2px 10px rgba(245, 158, 11, 0.04); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-amber-100/80">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-semibold text-xl shadow-sm">☀</div>
+        <div>
+          <h1 class="font-semibold text-base text-gray-800 leading-tight tracking-wide">旅遊官網兼部落格產生器</h1>
+          <p class="text-xs text-gray-400">柔和暖色系 · 圖片自動轉 WebP · 一鍵匯出 Vercel 靜態部署包</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100/70 text-sm font-medium transition flex items-center gap-1.5">
+          <span>📂 匯入舊 ZIP 繼續改</span>
+          <input type="file" id="importZipInput" accept=".zip" class="hidden" onchange="importFromZip(event)" />
+        </label>
+        <button onclick="openStandaloneCropper()" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-white text-amber-700 hover:bg-amber-50 text-sm font-medium transition">
+          ✂️ 裁圖工具
+        </button>
+        <button onclick="previewHome()" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium transition">
+          👁️ 預覽首頁
+        </button>
+        <button onclick="exportZip()" id="exportBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm transition flex items-center gap-1.5">
+          <span>📦 一鍵匯出部署 ZIP</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="lg:col-span-3 space-y-2">
+      <div class="card p-3 space-y-1.5 sticky top-24">
+        <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn active w-full text-left px-4 py-3 rounded-xl text-sm transition flex items-center gap-2.5">
+          <span>⚙️</span> <span>1. 網站與公司資訊</span>
+        </button>
+        <button onclick="switchTab('tours')" id="tab-tours" class="tab-btn w-full text-left px-4 py-3 rounded-xl text-sm text-gray-600 hover:bg-amber-50/70 transition flex items-center gap-2.5">
+          <span>🗺️</span> <span>2. 我們的行程 (<span id="count-tours">0</span>)</span>
+        </button>
+        <button onclick="switchTab('blog')" id="tab-blog" class="tab-btn w-full text-left px-4 py-3 rounded-xl text-sm text-gray-600 hover:bg-amber-50/70 transition flex items-center gap-2.5">
+          <span>✍️</span> <span>3. 旅遊部落格 (<span id="count-blog">0</span>)</span>
+        </button>
+        <button onclick="switchTab('partners')" id="tab-partners" class="tab-btn w-full text-left px-4 py-3 rounded-xl text-sm text-gray-600 hover:bg-amber-50/70 transition flex items-center gap-2.5">
+          <span>🤝</span> <span>4. 合作夥伴 / 租車 (<span id="count-partners">0</span>)</span>
+        </button>
+        <div class="pt-3 mt-3 border-t border-amber-100/80 px-2 text-xs text-gray-500 space-y-1.5 leading-relaxed">
+          <p class="font-medium text-gray-700">💡 建議圖片尺寸總覽：</p>
+          <p>• 首頁大封面：<b>1920 × 900 px</b></p>
+          <p>• 行程 / 文章封面：<b>1200 × 750 px</b></p>
+          <p>• 文章內文插圖：<b>1200 × 800 px</b></p>
+          <p>• 合作夥伴圖片：<b>1000 × 750 px</b></p>
+          <p class="pt-1 text-gray-400">照片會自動壓縮為 WebP；影片請直接貼 IG Reels 或 YouTube 連結。</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="lg:col-span-9 space-y-6">
+
+      <!-- TAB 1: SETTINGS -->
+      <section id="panel-settings" class="space-y-6">
+        <div class="card p-6 space-y-5">
+          <h2 class="text-lg font-semibold text-gray-800 border-b border-amber-100/80 pb-3">🏠 品牌與首頁設定</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">品牌名稱（中文）</label>
+              <input id="s_brandName" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-300 outline-none" oninput="syncSettings()" />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">品牌英文名</label>
+              <input id="s_brandEn" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-300 outline-none" oninput="syncSettings()" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">網站網址（用於 sitemap.xml 與 SEO，例如 https://ivytour.vercel.app）</label>
+              <input id="s_siteUrl" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-300 outline-none" oninput="syncSettings()" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">首頁大標題 (Hero Title)</label>
+              <input id="s_heroTitle" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-300 outline-none" oninput="syncSettings()" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">首頁副標題 (Hero Subtitle)</label>
+              <textarea id="s_heroSubtitle" rows="2" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-300 outline-none" oninput="syncSettings()"></textarea>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">
+                首頁大封面圖
+                <span class="ml-1.5 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-xs font-normal">建議尺寸：1920 × 900 px（寬景橫圖）</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-3 mt-1.5">
+                <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.settings.heroImage = id; renderSettings(); }, 1920)" class="text-sm" />
+                <button type="button" onclick="openCropperForSlot((id)=>{ state.settings.heroImage = id; renderSettings(); }, 1920, 900)" class="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+                <span id="heroImgPreview" class="text-xs text-amber-700"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-6 space-y-5">
+          <h2 class="text-lg font-semibold text-gray-800 border-b border-amber-100/80 pb-3">🏢 公司資訊與社群連結</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">公司簡介</label>
+              <textarea id="s_about" rows="3" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-300 outline-none" oninput="syncSettings()"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">官方 LINE ID（例如 @opx1919i）</label>
+              <input id="s_lineId" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">官方 LINE 加好友連結</label>
+              <input id="s_lineUrl" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Instagram 連結</label>
+              <input id="s_igUrl" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Threads / 其他社群連結</label>
+              <input id="s_threadsUrl" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">聯絡電話</label>
+              <input id="s_phone" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">營業時間</label>
+              <input id="s_hours" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">公司地址</label>
+              <input id="s_address" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm text-gray-600 mb-1">旅行社執照 / 品保編號（提升信任度，可留空）</label>
+              <input id="s_license" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-gray-800 border-b border-amber-100/80 pb-3">📩 聯絡表單收件設定（二選一）</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">收件方式</label>
+              <select id="s_formMode" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white" onchange="syncSettings()">
+                <option value="web3forms">Web3Forms（填完直接寄信到信箱）</option>
+                <option value="gas">Google Apps Script（寫入 Google 試算表）</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Access Key 或 GAS 網頁應用程式網址</label>
+              <input id="s_formEndpoint" type="text" placeholder="貼上 Web3Forms Key 或 https://script.google.com/..." class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" oninput="syncSettings()" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TOURS -->
+      <section id="panel-tours" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-800">🗺️ 我們的行程（仿 Klook / KKday 風格）</h2>
+            <p class="text-xs text-gray-400">每個行程都會自動生成獨立 SEO 介紹頁，並附上你的預訂連結。</p>
+          </div>
+          <button onclick="addTour()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm">＋ 新增行程</button>
+        </div>
+        <div id="toursList" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 3: BLOG -->
+      <section id="panel-blog" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-800">✍️ 旅遊部落格（支援圖文＋IG Reels / YouTube 嵌入）</h2>
+            <p class="text-xs text-gray-400">每篇文章都會自動生成獨立靜態 HTML 頁面，方便 Google 收錄與 LINE 分享縮圖。</p>
+          </div>
+          <button onclick="addPost()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm">＋ 新增文章</button>
+        </div>
+        <div id="blogList" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 4: PARTNERS -->
+      <section id="panel-partners" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-800">🤝 我們的合作夥伴（租車公司等）</h2>
+            <p class="text-xs text-gray-400">顯示在首頁專屬合作夥伴區塊，協助互相導流。</p>
+          </div>
+          <button onclick="addPartner()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm">＋ 新增合作夥伴</button>
+        </div>
+        <div id="partnersList" class="space-y-4"></div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <!-- Embedded Image Cropper Modal -->
+  <div id="cropperModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-amber-100">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-amber-100 flex items-center justify-between bg-[#FFFDF8]">
+        <div>
+          <h3 class="text-base font-semibold text-gray-800">✂️ 圖片裁切與編輯器</h3>
+          <p class="text-xs text-gray-500 mt-0.5">調整目標尺寸與裁切位置，完成後可直接套用至網站或下載圖片</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer px-3.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">
+            更換圖片
+            <input type="file" id="cropperFileInput" accept="image/*" class="hidden" onchange="cropperLoadFile(event)" />
+          </label>
+          <button onclick="closeCropper()" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 flex items-center justify-center text-lg">✕</button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-4 gap-5 bg-gray-50/50">
+        <!-- Left Controls -->
+        <div class="lg:col-span-1 space-y-4 bg-white p-4 rounded-xl border border-gray-100 h-fit">
+          <div>
+            <div class="text-xs font-semibold text-gray-700 mb-2">目標尺寸 (px)</div>
+            <div class="flex items-center gap-2">
+              <div class="flex-1">
+                <label class="text-[11px] text-gray-400 block mb-1">寬度</label>
+                <input id="cropWInput" type="number" min="1" value="1920" oninput="cropperUpdateDim()" class="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-amber-300 outline-none" />
+              </div>
+              <span class="text-gray-400 mt-4">×</span>
+              <div class="flex-1">
+                <label class="text-[11px] text-gray-400 block mb-1">高度</label>
+                <input id="cropHInput" type="number" min="1" value="900" oninput="cropperUpdateDim()" class="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-amber-300 outline-none" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2.5">
+              <button type="button" onclick="cropperSetPreset(1920,900)" class="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100">首頁 1920×900</button>
+              <button type="button" onclick="cropperSetPreset(1200,750)" class="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100">封面 1200×750</button>
+              <button type="button" onclick="cropperSetPreset(1200,800)" class="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100">插圖 1200×800</button>
+              <button type="button" onclick="cropperSetPreset(1000,750)" class="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100">夥伴 1000×750</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-semibold text-gray-700 mb-2">處理模式</div>
+            <div class="space-y-2">
+              <label class="flex items-start p-2.5 rounded-lg border border-gray-200 cursor-pointer hover:bg-amber-50/40">
+                <input type="radio" name="cropMode" value="crop" checked onchange="cropperSetMode('crop')" class="mt-0.5 text-amber-500" />
+                <div class="ml-2.5">
+                  <span class="block text-xs font-medium text-gray-800">裁切 (Crop)</span>
+                  <span class="block text-[11px] text-gray-400">保持比例，拖曳圖片調整位置</span>
+                </div>
+              </label>
+              <label class="flex items-start p-2.5 rounded-lg border border-gray-200 cursor-pointer hover:bg-amber-50/40">
+                <input type="radio" name="cropMode" value="stretch" onchange="cropperSetMode('stretch')" class="mt-0.5 text-amber-500" />
+                <div class="ml-2.5">
+                  <span class="block text-xs font-medium text-gray-800">填滿 (Stretch)</span>
+                  <span class="block text-[11px] text-gray-400">無視比例，強制拉伸至指定大小</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div id="cropperOrigInfo" class="text-xs text-gray-400 pt-2 border-t border-gray-100">尚未載入圖片</div>
+
+          <div class="space-y-2 pt-1">
+            <button id="cropperApplyBtn" onclick="cropperApplyToSite()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm transition">
+              ✅ 套用至網站（自動轉 WebP）
+            </button>
+            <button onclick="cropperDownload()" class="w-full py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition">
+              ⬇ 僅下載 JPG 圖片
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Canvas Preview -->
+        <div class="lg:col-span-3 bg-white p-4 rounded-xl border border-gray-100 flex flex-col">
+          <div class="flex items-center justify-between mb-2.5">
+            <span id="cropperPreviewTitle" class="text-xs font-semibold text-gray-700">即時預覽 (1920 × 900)</span>
+            <span id="cropperDragHint" class="text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded">提示：在圖片上拖曳可調整裁切位置</span>
+          </div>
+          <div id="cropperCanvasWrap" class="flex-1 relative rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+               style="background-image: repeating-conic-gradient(#e5e7eb 0% 25%, transparent 0% 50%); background-size: 20px 20px; min-height: 360px;">
+            <canvas id="cropperCanvas" class="shadow-md hidden" style="max-width:100%; max-height:520px; object-fit:contain;"></canvas>
+            <div id="cropperEmpty" class="text-center text-gray-400 p-8 space-y-3">
+              <div class="text-3xl">🖼️</div>
+              <p class="text-sm font-medium text-gray-500">尚未選擇照片</p>
+              <label class="cursor-pointer inline-block px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium shadow-sm transition">
+                選擇圖片開始裁切
+                <input type="file" accept="image/*" class="hidden" onchange="cropperLoadFile(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ================= STATE =================
+const imagesStore = {}; // { "img_xxx.webp": "data:image/webp;base64,..." }
+
+let state = {
+  settings: {
+    brandName: "艾咪兔一旅行社",
+    brandEn: "Ivy TouR Travel Agency",
+    siteUrl: "https://ivytour.vercel.app",
+    heroTitle: "帶你探索台灣與世界最美的風景",
+    heroSubtitle: "精選海島跳島、花蓮深度遊與客製化行程，不用自己做功課就能輕鬆出發！",
+    heroImage: "",
+    about: "艾咪兔一旅行社（Ivy TouR）專注於打造高質感、輕鬆無壓力的旅遊體驗。無論是國內離島跳島、花蓮秘境探索，或是客製化親友包團，我們都為你妥善安排每一段旅程。",
+    lineId: "@opx1919i",
+    lineUrl: "https://line.me/R/ti/p/@opx1919i",
+    igUrl: "https://www.instagram.com/",
+    threadsUrl: "https://www.threads.net/",
+    phone: "03-8462011",
+    hours: "週一至週五 09:00 - 18:00",
+    address: "花蓮縣花蓮市富裕二街29號",
+    license: "交觀甲第7723號 ｜ 品保協會編號：花 0040",
+    formMode: "web3forms",
+    formEndpoint: ""
+  },
+  tours: [
+    {
+      id: "hualien-day-tour",
+      title: "花蓮山海秘境一日遊｜太魯閣天祥＆溫泉度假體驗",
+      region: "花蓮",
+      duration: "1日遊",
+      price: "NT$ 1,880 起",
+      summary: "專車接送免煩惱交通，一次走訪花蓮經典山海景點與特色秘境，適合親子與好友出遊。",
+      bookingUrl: "https://ivytour.rezio.shop/",
+      coverImage: "",
+      highlights: "專車接送，輕鬆暢遊花蓮熱門景點\n在地專業導覽，深入體驗東台灣風情\n彈性行程安排，拍照打卡不趕路",
+      description: "想玩花蓮卻不想自己開車找路嗎？這趟精選一日遊帶你輕鬆走訪山海美景，沿途停靠人氣拍照點與在地特色美食，把最棒的假期留給風景與同行夥伴。"
+    }
+  ],
+  posts: [
+    {
+      id: "penghu-island-vlog",
+      title: "出發去澎湖看海啦！南海跳島、篤行十村與二崁古厝景點筆記",
+      category: "澎湖",
+      date: "2026-11-27",
+      summary: "從七美雙心石滬、望安天台山到百年二崁聚落，這趟澎湖海島之旅每一幕都超療癒！",
+      coverImage: "",
+      blocks: [
+        { type: "p", content: "澎湖真的美到讓人不想回家！這次整理了南海跳島加上本島人文古蹟的精華路線，如果你正準備規劃澎湖旅遊，先把這篇筆記收藏起來吧。" },
+        { type: "h2", content: "1. 七美雙心石滬 ＆ 望安天台山" },
+        { type: "p", content: "搭船出海吹海風看玄武岩，登上七美俯瞰超清澈的雙心石滬，接著到望安天台山漫步草原木棧道，居高臨下欣賞開闊海灣，還能到綠蠵龜觀光保育中心看超萌海龜悠游。" },
+        { type: "h2", content: "2. 篤行十村、中央老街與二崁聚落" },
+        { type: "p", content: "回到本島一定要走訪全台最古老的眷村「篤行十村」與張雨生故事館，再到中央老街看百年四眼井。最後推薦留一個下午給二崁傳統聚落，藍天配咾咕石古厝與彩色老花磚牆，隨手拍都超有味道！" }
+      ]
+    }
+  ],
+  partners: [
+    {
+      id: "partner-car-rental",
+      name: "合作租車公司（請修改名稱）",
+      tagline: "優質車款・安心自駕・包車接送首選",
+      description: "提供多款新穎潔淨的休旅車、轎車與九人座包車服務，車況定期保養並含完善保險，無論是花蓮自由行還是商務出差都能安心上路。",
+      features: "全車系定期原廠保養，乾淨無菸味\n花蓮火車站周邊取還車超方便\n提供代駕包車與旅遊路線諮詢",
+      linkUrl: "https://line.me/R/ti/p/@opx1919i",
+      image: ""
+    }
+  ]
+};
+
+// ================= EMBEDDED IMAGE CROPPER (VANILLA JS) =================
+const cropperState = {
+  img: null,
+  imageName: 'image',
+  targetW: 1920,
+  targetH: 900,
+  mode: 'crop',
+  offsetX: 0,
+  offsetY: 0,
+  isDragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  onApplyCallback: null
+};
+
+function directImageUpload(event, callback, maxW = 1400) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/webp', 0.85);
+      const id = 'img_' + Date.now() + '_' + Math.floor(Math.random()*1000) + '.webp';
+      imagesStore[id] = dataUrl;
+      callback(id);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function openCropperForSlot(callback, targetW = 1200, targetH = 750) {
+  cropperState.onApplyCallback = callback;
+  cropperState.targetW = targetW;
+  cropperState.targetH = targetH;
+  document.getElementById('cropWInput').value = targetW;
+  document.getElementById('cropHInput').value = targetH;
+  document.getElementById('cropperApplyBtn').classList.remove('hidden');
+  document.getElementById('cropperModal').classList.remove('hidden');
+  if (cropperState.img && cropperState.mode === 'crop') {
+    cropperResetOffset();
+  }
+  cropperDraw();
+}
+
+function openStandaloneCropper() {
+  cropperState.onApplyCallback = null;
+  document.getElementById('cropperApplyBtn').classList.add('hidden');
+  document.getElementById('cropperModal').classList.remove('hidden');
+  cropperDraw();
+}
+
+function openCropperFromInput(event, callback, targetW = 1200, targetH = 750) {
+  const file = event.target.files[0];
+  if (!file) return;
+  cropperState.onApplyCallback = callback;
+  cropperState.targetW = targetW;
+  cropperState.targetH = targetH;
+  document.getElementById('cropWInput').value = targetW;
+  document.getElementById('cropHInput').value = targetH;
+  document.getElementById('cropperApplyBtn').classList.remove('hidden');
+  document.getElementById('cropperModal').classList.remove('hidden');
+  loadFileIntoCropper(file);
+  event.target.value = '';
+}
+
+function cropperLoadFile(event) {
+  const file = event.target.files[0];
+  if (file) loadFileIntoCropper(file);
+  event.target.value = '';
+}
+
+function loadFileIntoCropper(file) {
+  cropperState.imageName = file.name.split('.')[0] || 'image';
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      cropperState.img = img;
+      document.getElementById('cropperOrigInfo').textContent = `原圖大小：${img.width} × ${img.height} px`;
+      document.getElementById('cropperCanvas').classList.remove('hidden');
+      document.getElementById('cropperEmpty').classList.add('hidden');
+      cropperResetOffset();
+      cropperDraw();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function closeCropper() {
+  document.getElementById('cropperModal').classList.add('hidden');
+}
+
+function cropperGetMath() {
+  const img = cropperState.img;
+  if (!img) return null;
+  const targetRatio = cropperState.targetW / cropperState.targetH;
+  const imgRatio = img.width / img.height;
+  let cropW, cropH;
+  if (imgRatio > targetRatio) {
+    cropH = img.height;
+    cropW = cropH * targetRatio;
+  } else {
+    cropW = img.width;
+    cropH = cropW / targetRatio;
+  }
+  return {
+    cropW,
+    cropH,
+    maxOffsetX: Math.max(0, img.width - cropW),
+    maxOffsetY: Math.max(0, img.height - cropH)
+  };
+}
+
+function cropperResetOffset() {
+  const m = cropperGetMath();
+  if (m) {
+    cropperState.offsetX = m.maxOffsetX / 2;
+    cropperState.offsetY = m.maxOffsetY / 2;
+  }
+}
+
+function cropperUpdateDim() {
+  cropperState.targetW = Math.max(1, parseInt(document.getElementById('cropWInput').value) || 1);
+  cropperState.targetH = Math.max(1, parseInt(document.getElementById('cropHInput').value) || 1);
+  if (cropperState.mode === 'crop') cropperResetOffset();
+  cropperDraw();
+}
+
+function cropperSetPreset(w, h) {
+  document.getElementById('cropWInput').value = w;
+  document.getElementById('cropHInput').value = h;
+  cropperUpdateDim();
+}
+
+function cropperSetMode(mode) {
+  cropperState.mode = mode;
+  document.getElementById('cropperDragHint').classList.toggle('hidden', mode !== 'crop');
+  document.getElementById('cropperCanvasWrap').style.cursor = mode === 'crop' ? 'grab' : 'default';
+  if (mode === 'crop') cropperResetOffset();
+  cropperDraw();
+}
+
+function cropperDraw() {
+  document.getElementById('cropperPreviewTitle').textContent = `即時預覽 (${cropperState.targetW} × ${cropperState.targetH})`;
+  const canvas = document.getElementById('cropperCanvas');
+  const img = cropperState.img;
+  if (!canvas || !img) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = cropperState.targetW;
+  canvas.height = cropperState.targetH;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (cropperState.mode === 'stretch') {
+    ctx.drawImage(img, 0, 0, cropperState.targetW, cropperState.targetH);
+  } else {
+    const m = cropperGetMath();
+    if (m) {
+      const safeX = Math.max(0, Math.min(cropperState.offsetX, m.maxOffsetX));
+      const safeY = Math.max(0, Math.min(cropperState.offsetY, m.maxOffsetY));
+      ctx.drawImage(img, safeX, safeY, m.cropW, m.cropH, 0, 0, cropperState.targetW, cropperState.targetH);
+    }
+  }
+}
+
+function cropperApplyToSite() {
+  const canvas = document.getElementById('cropperCanvas');
+  if (!cropperState.img || !canvas) return alert('請先上傳圖片');
+  const dataUrl = canvas.toDataURL('image/webp', 0.85);
+  const id = 'img_' + Date.now() + '_' + Math.floor(Math.random()*1000) + '.webp';
+  imagesStore[id] = dataUrl;
+  if (typeof cropperState.onApplyCallback === 'function') {
+    cropperState.onApplyCallback(id);
+  }
+  closeCropper();
+}
+
+function cropperDownload() {
+  const canvas = document.getElementById('cropperCanvas');
+  if (!cropperState.img || !canvas) return alert('請先上傳圖片');
+  const a = document.createElement('a');
+  a.download = `${cropperState.imageName}_${cropperState.targetW}x${cropperState.targetH}.jpg`;
+  a.href = canvas.toDataURL('image/jpeg', 0.95);
+  a.click();
+}
+
+// Drag events for cropper
+(function initCropperDrag() {
+  const wrap = document.getElementById('cropperCanvasWrap');
+  const start = (x, y) => {
+    if (cropperState.mode !== 'crop' || !cropperState.img) return;
+    cropperState.isDragging = true;
+    cropperState.dragStartX = x;
+    cropperState.dragStartY = y;
+  };
+  const move = (x, y) => {
+    if (!cropperState.isDragging || cropperState.mode !== 'crop' || !cropperState.img) return;
+    const canvas = document.getElementById('cropperCanvas');
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const m = cropperGetMath();
+    const scaleX = m.cropW / rect.width;
+    const scaleY = m.cropH / rect.height;
+    const dx = (x - cropperState.dragStartX) * scaleX;
+    const dy = (y - cropperState.dragStartY) * scaleY;
+    cropperState.offsetX = Math.max(0, Math.min(cropperState.offsetX - dx, m.maxOffsetX));
+    cropperState.offsetY = Math.max(0, Math.min(cropperState.offsetY - dy, m.maxOffsetY));
+    cropperState.dragStartX = x;
+    cropperState.dragStartY = y;
+    cropperDraw();
+  };
+  const end = () => { cropperState.isDragging = false; };
+
+  wrap.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+  window.addEventListener('mouseup', end);
+  wrap.addEventListener('touchstart', e => { if (e.touches[0]) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  wrap.addEventListener('touchmove', e => { if (e.touches[0]) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  wrap.addEventListener('touchend', end);
+})();
+
+// ================= TABS & RENDERING =================
+function switchTab(name) {
+  ['settings', 'tours', 'blog', 'partners'].forEach(t => {
+    document.getElementById('panel-' + t).classList.toggle('hidden', t !== name);
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+    if (t !== name) document.getElementById('tab-' + t).classList.add('text-gray-600');
+    else document.getElementById('tab-' + t).classList.remove('text-gray-600');
+  });
+}
+
+function updateCounts() {
+  document.getElementById('count-tours').textContent = state.tours.length;
+  document.getElementById('count-blog').textContent = state.posts.length;
+  document.getElementById('count-partners').textContent = state.partners.length;
+}
+
+function renderSettings() {
+  const s = state.settings;
+  ['brandName','brandEn','siteUrl','heroTitle','heroSubtitle','about','lineId','lineUrl','igUrl','threadsUrl','phone','hours','address','license','formMode','formEndpoint'].forEach(k => {
+    const el = document.getElementById('s_' + k);
+    if (el) el.value = s[k] || '';
+  });
+  document.getElementById('heroImgPreview').innerHTML = s.heroImage && imagesStore[s.heroImage]
+    ? `<img src="${imagesStore[s.heroImage]}" class="h-12 rounded shadow-sm inline-block" /> <span class="ml-1">已上傳 (${s.heroImage})</span>`
+    : '尚未上傳（將使用柔和暖陽漸層背景）';
+}
+
+function syncSettings() {
+  const s = state.settings;
+  ['brandName','brandEn','siteUrl','heroTitle','heroSubtitle','about','lineId','lineUrl','igUrl','threadsUrl','phone','hours','address','license','formMode','formEndpoint'].forEach(k => {
+    const el = document.getElementById('s_' + k);
+    if (el) s[k] = el.value;
+  });
+}
+
+// --- TOURS ---
+function addTour() {
+  state.tours.unshift({
+    id: 'tour-' + Date.now(),
+    title: '新行程名稱',
+    region: '台灣',
+    duration: '1日遊',
+    price: 'NT$ 1,500 起',
+    summary: '一句話介紹行程亮點...',
+    bookingUrl: 'https://ivytour.rezio.shop/',
+    coverImage: '',
+    highlights: '行程亮點一\n行程亮點二',
+    description: '詳細行程說明...'
+  });
+  renderTours();
+}
+
+function deleteTour(idx) {
+  if (!confirm('確定要刪除這個行程嗎？')) return;
+  state.tours.splice(idx, 1);
+  renderTours();
+}
+
+function renderTours() {
+  updateCounts();
+  const container = document.getElementById('toursList');
+  container.innerHTML = state.tours.map((t, i) => `
+    <div class="card p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-100/80 pb-2">
+        <span class="font-medium text-amber-700">行程 #${i+1}</span>
+        <button onclick="deleteTour(${i})" class="text-xs text-red-500 hover:underline">🗑 刪除</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">行程標題</label>
+          <input value="${escAttr(t.title)}" oninput="state.tours[${i}].title=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">網址代稱 (英文/數字，例如 penghu-3day)</label>
+          <input value="${escAttr(t.id)}" oninput="state.tours[${i}].id=this.value.replace(/[^a-zA-Z0-9-_]/g,'')" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">地區標籤（例如：花蓮、澎湖、日本）</label>
+          <input value="${escAttr(t.region)}" oninput="state.tours[${i}].region=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">天數（例如：1日遊、3天2夜）</label>
+          <input value="${escAttr(t.duration)}" oninput="state.tours[${i}].duration=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">價格顯示（例如：NT$ 2,500 起）</label>
+          <input value="${escAttr(t.price)}" oninput="state.tours[${i}].price=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">預訂連結（Rezio / Klook / LINE 等）</label>
+          <input value="${escAttr(t.bookingUrl)}" oninput="state.tours[${i}].bookingUrl=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">
+            封面照片
+            <span class="ml-1 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[11px]">建議尺寸：1200 × 750 px（16:10 橫圖，自動轉 WebP）</span>
+          </label>
+          <div class="flex flex-wrap items-center gap-3 mt-1.5">
+            <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.tours[${i}].coverImage=id; renderTours(); }, 1400)" class="text-xs" />
+            <button type="button" onclick="openCropperForSlot((id)=>{ state.tours[${i}].coverImage=id; renderTours(); }, 1200, 750)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+            ${t.coverImage && imagesStore[t.coverImage] ? `<img src="${imagesStore[t.coverImage]}" class="h-12 rounded shadow-sm" />` : '<span class="text-xs text-gray-400">尚未上傳</span>'}
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">簡短摘要（顯示在卡片上）</label>
+          <textarea rows="2" oninput="state.tours[${i}].summary=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(t.summary)}</textarea>
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">行程亮點（一行一點）</label>
+          <textarea rows="3" oninput="state.tours[${i}].highlights=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(t.highlights)}</textarea>
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">詳細行程介紹</label>
+          <textarea rows="4" oninput="state.tours[${i}].description=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(t.description)}</textarea>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// --- BLOG ---
+function addPost() {
+  state.posts.unshift({
+    id: 'post-' + Date.now(),
+    title: '新旅遊文章標題',
+    category: '澎湖',
+    date: new Date().toISOString().slice(0,10),
+    summary: '這篇文章的簡短摘要...',
+    coverImage: '',
+    blocks: [{ type: 'p', content: '在這裡開始寫你的旅遊日誌...' }]
+  });
+  renderBlog();
+}
+
+function deletePost(idx) {
+  if (!confirm('確定要刪除這篇文章嗎？')) return;
+  state.posts.splice(idx, 1);
+  renderBlog();
+}
+
+function addBlock(postIdx, type) {
+  const b = type === 'img' ? { type: 'img', imageId: '', caption: '' }
+          : type === 'video' ? { type: 'video', url: '' }
+          : { type, content: '' };
+  state.posts[postIdx].blocks.push(b);
+  renderBlog();
+}
+
+function removeBlock(postIdx, blockIdx) {
+  state.posts[postIdx].blocks.splice(blockIdx, 1);
+  renderBlog();
+}
+
+function renderBlog() {
+  updateCounts();
+  const container = document.getElementById('blogList');
+  container.innerHTML = state.posts.map((p, i) => `
+    <div class="card p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-100/80 pb-2">
+        <span class="font-medium text-amber-700">文章 #${i+1}</span>
+        <button onclick="deletePost(${i})" class="text-xs text-red-500 hover:underline">🗑 刪除文章</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="md:col-span-3">
+          <label class="text-xs text-gray-500">文章標題</label>
+          <input value="${escAttr(p.title)}" oninput="state.posts[${i}].title=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">網址代稱 (英文/數字)</label>
+          <input value="${escAttr(p.id)}" oninput="state.posts[${i}].id=this.value.replace(/[^a-zA-Z0-9-_]/g,'')" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">地區/分類標籤</label>
+          <input value="${escAttr(p.category)}" oninput="state.posts[${i}].category=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">發布日期</label>
+          <input type="date" value="${escAttr(p.date)}" oninput="state.posts[${i}].date=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="text-xs text-gray-500">
+            文章封面圖
+            <span class="ml-1 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[11px]">建議尺寸：1200 × 750 px（16:10 橫圖，自動轉 WebP）</span>
+          </label>
+          <div class="flex flex-wrap items-center gap-3 mt-1.5">
+            <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.posts[${i}].coverImage=id; renderBlog(); }, 1400)" class="text-xs" />
+            <button type="button" onclick="openCropperForSlot((id)=>{ state.posts[${i}].coverImage=id; renderBlog(); }, 1200, 750)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+            ${p.coverImage && imagesStore[p.coverImage] ? `<img src="${imagesStore[p.coverImage]}" class="h-12 rounded shadow-sm" />` : '<span class="text-xs text-gray-400">尚未上傳</span>'}
+          </div>
+        </div>
+        <div class="md:col-span-3">
+          <label class="text-xs text-gray-500">文章摘要（SEO 與列表預覽用）</label>
+          <textarea rows="2" oninput="state.posts[${i}].summary=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(p.summary)}</textarea>
+        </div>
+      </div>
+
+      <!-- Content Blocks -->
+      <div class="bg-amber-50/40 rounded-xl p-4 space-y-3 border border-amber-100/80">
+        <div class="text-xs font-medium text-gray-600">文章內容積木</div>
+        ${p.blocks.map((b, bi) => {
+          if (b.type === 'h2') return `
+            <div class="bg-white p-3 rounded-lg border border-gray-200/80 flex gap-2 items-center">
+              <span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-medium">小標題</span>
+              <input value="${escAttr(b.content)}" oninput="state.posts[${i}].blocks[${bi}].content=this.value" class="flex-1 border border-gray-200 rounded px-2 py-1 text-sm font-medium" placeholder="輸入小標題..." />
+              <button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+            </div>`;
+          if (b.type === 'p') return `
+            <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-1">
+              <div class="flex justify-between"><span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">內文段落</span><button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button></div>
+              <textarea rows="3" oninput="state.posts[${i}].blocks[${bi}].content=this.value" class="w-full border border-gray-200 rounded px-2 py-1 text-sm" placeholder="輸入段落文字...">${escHtml(b.content)}</textarea>
+            </div>`;
+          if (b.type === 'img') return `
+            <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-2">
+              <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">圖片</span>
+                  <span class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded">建議尺寸：1200 × 800 px（3:2 或 4:3）</span>
+                </div>
+                <button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.posts[${i}].blocks[${bi}].imageId=id; renderBlog(); }, 1400)" class="text-xs" />
+                <button type="button" onclick="openCropperForSlot((id)=>{ state.posts[${i}].blocks[${bi}].imageId=id; renderBlog(); }, 1200, 800)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+                ${b.imageId && imagesStore[b.imageId] ? `<img src="${imagesStore[b.imageId]}" class="h-12 rounded" />` : ''}
+              </div>
+              <input value="${escAttr(b.caption||'')}" oninput="state.posts[${i}].blocks[${bi}].caption=this.value" class="w-full border border-gray-200 rounded px-2 py-1 text-xs" placeholder="圖片說明文字（選填）" />
+            </div>`;
+          if (b.type === 'video') return `
+            <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-1">
+              <div class="flex justify-between"><span class="text-xs bg-pink-50 text-pink-700 px-2 py-0.5 rounded">IG Reels / YouTube 影片連結</span><button onclick="removeBlock(${i},${bi})" class="text-xs text-red-400 hover:text-red-600">✕</button></div>
+              <input value="${escAttr(b.url||'')}" oninput="state.posts[${i}].blocks[${bi}].url=this.value" class="w-full border border-gray-200 rounded px-2 py-1 text-sm" placeholder="貼上 YouTube 或 Instagram Reel 網址..." />
+            </div>`;
+          return '';
+        }).join('')}
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button onclick="addBlock(${i},'h2')" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-50">＋ 小標題</button>
+          <button onclick="addBlock(${i},'p')" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-50">＋ 內文段落</button>
+          <button onclick="addBlock(${i},'img')" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-50">＋ 插入照片</button>
+          <button onclick="addBlock(${i},'video')" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-50">＋ 嵌入 IG / YT 影片</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// --- PARTNERS ---
+function addPartner() {
+  state.partners.push({
+    id: 'partner-' + Date.now(),
+    name: '新合作夥伴名稱',
+    tagline: '服務標語',
+    description: '合作夥伴簡介...',
+    features: '特色一\n特色二',
+    linkUrl: '',
+    image: ''
+  });
+  renderPartners();
+}
+
+function deletePartner(idx) {
+  if (!confirm('確定要刪除此合作夥伴？')) return;
+  state.partners.splice(idx, 1);
+  renderPartners();
+}
+
+function renderPartners() {
+  updateCounts();
+  const container = document.getElementById('partnersList');
+  container.innerHTML = state.partners.map((pt, i) => `
+    <div class="card p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-amber-100/80 pb-2">
+        <span class="font-medium text-amber-700">合作夥伴 #${i+1}</span>
+        <button onclick="deletePartner(${i})" class="text-xs text-red-500 hover:underline">🗑 刪除</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-gray-500">夥伴名稱</label>
+          <input value="${escAttr(pt.name)}" oninput="state.partners[${i}].name=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500">副標 / 主打標語</label>
+          <input value="${escAttr(pt.tagline)}" oninput="state.partners[${i}].tagline=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">官網或 LINE 連結</label>
+          <input value="${escAttr(pt.linkUrl)}" oninput="state.partners[${i}].linkUrl=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">
+            代表圖片 / Logo
+            <span class="ml-1 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[11px]">建議尺寸：1000 × 750 px（4:3 橫圖，自動轉 WebP）</span>
+          </label>
+          <div class="flex flex-wrap items-center gap-3 mt-1.5">
+            <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.partners[${i}].image=id; renderPartners(); }, 1200)" class="text-xs" />
+            <button type="button" onclick="openCropperForSlot((id)=>{ state.partners[${i}].image=id; renderPartners(); }, 1000, 750)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+            ${pt.image && imagesStore[pt.image] ? `<img src="${imagesStore[pt.image]}" class="h-12 rounded shadow-sm" />` : '<span class="text-xs text-gray-400">尚未上傳</span>'}
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">介紹文字</label>
+          <textarea rows="2" oninput="state.partners[${i}].description=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(pt.description)}</textarea>
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-xs text-gray-500">服務特色（一行一點）</label>
+          <textarea rows="3" oninput="state.partners[${i}].features=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(pt.features)}</textarea>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ================= HELPERS =================
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(str) {
+  return escHtml(str).replace(/"/g,'&quot;');
+}
+function getImgSrc(id, prefix, inlineMode) {
+  if (!id) return '';
+  if (inlineMode && imagesStore[id]) return imagesStore[id];
+  return prefix + 'images/' + id;
+}
+
+function renderVideoEmbed(url) {
+  if (!url) return '';
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch) {
+    return `<div class="my-8 aspect-video rounded-2xl overflow-hidden shadow-sm border border-slate-200/80"><iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytMatch[1]}" frameborder="0" allowfullscreen></iframe></div>`;
+  }
+  const igMatch = url.match(/instagram\.com\/(?:reel|p)\/([a-zA-Z0-9_-]+)/);
+  if (igMatch) {
+    return `<div class="my-8 flex justify-center"><iframe class="w-full max-w-md h-[560px] rounded-2xl shadow-sm border border-slate-200/80" src="https://www.instagram.com/p/${igMatch[1]}/embed" frameborder="0" scrolling="no"></iframe></div>`;
+  }
+  return `<p class="my-4"><a href="${escAttr(url)}" target="_blank" class="text-amber-600 underline font-semibold">▶ 點此觀看影片</a></p>`;
+}
+
+// ================= STATIC SITE TEMPLATES (CLEAN & ORDERLY EDITORIAL STYLE) =================
+function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
+  const s = state.settings;
+  const fullTitle = title ? `${title} | ${s.brandName} ${s.brandEn}` : `${s.brandName} ${s.brandEn}`;
+  const ogImgTag = ogImage ? `<meta property="og:image" content="${escAttr(ogImage)}" />` : '';
+  return `<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(fullTitle)}</title>
+  <meta name="description" content="${escAttr(desc || s.heroSubtitle)}" />
+  <meta property="og:title" content="${escAttr(fullTitle)}" />
+  <meta property="og:description" content="${escAttr(desc || s.heroSubtitle)}" />
+  ${ogImgTag}
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF9F6;
+      color: #334155;
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900">
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-5 h-[72px] flex items-center justify-between">
+      <a href="${prefix}index.html" class="flex items-center gap-3.5 group">
+        <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0 group-hover:bg-amber-600 transition">☀</span>
+        <div class="flex flex-col justify-center">
+          <div class="text-[17px] font-bold text-slate-900 leading-tight tracking-normal">${escHtml(s.brandName)}</div>
+          <div class="text-[11px] font-semibold text-amber-700 leading-tight tracking-wide mt-0.5">${escHtml(s.brandEn)}</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-[15px] font-medium text-slate-700">
+        <a href="${prefix}tours.html" class="hover:text-amber-600 transition">我們的行程</a>
+        <a href="${prefix}blog.html" class="hover:text-amber-600 transition">旅遊部落格</a>
+        <a href="${prefix}index.html#partners" class="hover:text-amber-600 transition">合作夥伴</a>
+        <a href="${prefix}index.html#contact" class="hover:text-amber-600 transition">聯絡資訊</a>
+        <a href="${prefix}index.html#contact" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">聯絡我們</a>
+      </nav>
+
+      <a href="${escAttr(s.lineUrl)}" target="_blank" class="md:hidden px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">LINE 諮詢</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    ${bodyHtml}
+  </main>
+
+  <!-- Clean Footer -->
+  <footer id="about" class="bg-slate-900 text-slate-300">
+    <div class="max-w-6xl mx-auto px-5 py-14">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-10 pb-10 border-b border-slate-800">
+        <!-- Brand & About -->
+        <div class="max-w-lg space-y-3.5">
+          <div class="flex flex-wrap items-baseline gap-2.5">
+            <span class="text-lg font-bold text-white tracking-normal">${escHtml(s.brandName)}</span>
+            <span class="text-xs font-semibold text-amber-400 tracking-wide">${escHtml(s.brandEn)}</span>
+          </div>
+          <p class="text-sm text-slate-400 leading-7">${escHtml(s.about)}</p>
+          ${s.license ? `<p class="text-xs font-medium text-amber-400/90 pt-1">${escHtml(s.license)}</p>` : ''}
+        </div>
+
+        <!-- Quick Nav + Social Links -->
+        <div class="flex flex-col md:items-end justify-between gap-6 shrink-0">
+          <div class="flex flex-wrap gap-x-7 gap-y-2.5 text-sm font-medium text-slate-200">
+            <a href="${prefix}tours.html" class="hover:text-amber-400 transition">我們的行程</a>
+            <a href="${prefix}blog.html" class="hover:text-amber-400 transition">旅遊部落格</a>
+            <a href="${prefix}index.html#partners" class="hover:text-amber-400 transition">合作夥伴</a>
+            <a href="${prefix}index.html#contact" class="hover:text-amber-400 transition">聯絡我們</a>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="text-xs font-medium text-slate-400 mr-1">追蹤我們</span>
+            ${s.lineUrl ? `<a href="${escAttr(s.lineUrl)}" target="_blank" class="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white text-xs font-semibold transition">官方 LINE</a>` : ''}
+            ${s.igUrl ? `<a href="${escAttr(s.igUrl)}" target="_blank" class="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white text-xs font-semibold transition">Instagram</a>` : ''}
+            ${s.threadsUrl ? `<a href="${escAttr(s.threadsUrl)}" target="_blank" class="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition">Threads</a>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <span>© ${new Date().getFullYear()} ${escHtml(s.brandName)} ${escHtml(s.brandEn)}. All rights reserved.</span>
+        ${s.phone ? `<span class="font-medium text-slate-300">客服專線：${escHtml(s.phone)}</span>` : ''}
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating LINE Button -->
+  ${s.lineUrl ? `<a href="${escAttr(s.lineUrl)}" target="_blank" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-full bg-green-600 hover:bg-green-700 text-white font-semibold text-sm shadow-lg flex items-center gap-2 transition hover:-translate-y-0.5">💬 LINE 專人諮詢</a>` : ''}
+</body>
+</html>`;
+}
+
+function renderTourCard(t, prefix, inlineMode) {
+  const img = getImgSrc(t.coverImage, prefix, inlineMode);
+  return `
+  <a href="${prefix}tours/${escAttr(t.id)}.html" class="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-amber-300 hover:-translate-y-0.5 transition-all duration-300 flex flex-col">
+    <div class="aspect-[16/10] bg-slate-100 overflow-hidden relative">
+      ${img ? `<img src="${img}" alt="${escAttr(t.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />` : `<div class="w-full h-full flex items-center justify-center bg-amber-50 text-amber-600 font-semibold">☀ ${escHtml(t.region)}</div>`}
+      <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-slate-800 text-xs font-semibold shadow-sm">${escHtml(t.region)} · ${escHtml(t.duration)}</span>
+    </div>
+    <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+      <div class="space-y-2">
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-600 transition line-clamp-2 leading-snug">${escHtml(t.title)}</h3>
+        <p class="text-sm text-slate-600 line-clamp-2 leading-relaxed">${escHtml(t.summary)}</p>
+      </div>
+      <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-amber-600 font-bold text-lg">${escHtml(t.price)}</span>
+        <span class="text-xs font-semibold text-slate-500 group-hover:text-amber-600 transition">查看詳情 →</span>
+      </div>
+    </div>
+  </a>`;
+}
+
+function renderPostCard(p, prefix, inlineMode) {
+  const img = getImgSrc(p.coverImage, prefix, inlineMode);
+  return `
+  <a href="${prefix}blog/${escAttr(p.id)}.html" class="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-amber-300 hover:-translate-y-0.5 transition-all duration-300 flex flex-col">
+    <div class="aspect-[16/10] bg-slate-100 overflow-hidden relative">
+      ${img ? `<img src="${img}" alt="${escAttr(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />` : `<div class="w-full h-full flex items-center justify-center bg-amber-50 text-amber-600 font-semibold">✍ ${escHtml(p.category)}</div>`}
+      <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-semibold shadow-sm">${escHtml(p.category)}</span>
+    </div>
+    <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+      <div class="space-y-2">
+        <div class="text-xs font-medium text-slate-400">${escHtml(p.date)}</div>
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-600 transition line-clamp-2 leading-snug">${escHtml(p.title)}</h3>
+        <p class="text-sm text-slate-600 line-clamp-2 leading-relaxed">${escHtml(p.summary)}</p>
+      </div>
+      <div class="pt-3 border-t border-slate-100">
+        <span class="text-xs font-semibold text-amber-600 group-hover:text-amber-700 transition">閱讀全文 →</span>
+      </div>
+    </div>
+  </a>`;
+}
+
+function buildContactFormHtml() {
+  const s = state.settings;
+  const inputCls = "w-full border border-slate-300 bg-white rounded-xl px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition";
+  const fieldsHtml = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">您的稱呼 <span class="text-amber-600">*</span></label>
+        <input required name="name" placeholder="例如：王小明" class="${inputCls}" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">聯絡電話或 LINE ID <span class="text-amber-600">*</span></label>
+        <input required name="contact" placeholder="方便我們回覆您" class="${inputCls}" />
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1.5">諮詢主題</label>
+      <select name="topic" class="${inputCls}">
+        <option value="行程諮詢">行程諮詢</option>
+        <option value="客製化包團">客製化包團 / 員工旅遊</option>
+        <option value="租車/包車詢問">租車 / 包車詢問</option>
+        <option value="其他合作">其他合作洽談</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1.5">需求說明 <span class="text-amber-600">*</span></label>
+      <textarea required name="message" rows="4" placeholder="請告訴我們您想去的地點、預計人數或任何問題..." class="${inputCls}"></textarea>
+    </div>
+  `;
+
+  if (s.formMode === 'web3forms') {
+    return `
+    <form action="https://api.web3forms.com/submit" method="POST" class="space-y-4">
+      <input type="hidden" name="access_key" value="${escAttr(s.formEndpoint)}" />
+      <input type="hidden" name="subject" value="官網新諮詢表單 - ${escAttr(s.brandName)}" />
+      ${fieldsHtml}
+      <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">送出諮詢表單</button>
+    </form>`;
+  }
+  return `
+  <form id="gasForm" class="space-y-4">
+    ${fieldsHtml}
+    <button type="submit" id="gasBtn" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">送出諮詢表單</button>
+    <p id="gasMsg" class="text-sm text-center font-semibold hidden"></p>
+  </form>
+  <script>
+    document.getElementById('gasForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('gasBtn');
+      const msg = document.getElementById('gasMsg');
+      btn.disabled = true; btn.textContent = '傳送中...';
+      try {
+        await fetch(${JSON.stringify(s.formEndpoint)}, { method: 'POST', mode: 'no-cors', body: new FormData(this) });
+        msg.textContent = '✅ 已收到您的訊息，專人將盡快與您聯繫！';
+        msg.className = 'text-sm text-center font-semibold text-green-600';
+        this.reset();
+      } catch(err) {
+        msg.textContent = '❌ 傳送失敗，請直接加官方 LINE 聯繫我們。';
+        msg.className = 'text-sm text-center font-semibold text-red-600';
+      }
+      btn.disabled = false; btn.textContent = '送出諮詢表單';
+    });
+  <\/script>`;
+}
+
+function generateHomeHtml(inlineMode = false) {
+  const s = state.settings;
+  const heroImg = getImgSrc(s.heroImage, '', inlineMode);
+  const body = `
+  <!-- Hero -->
+  <section class="relative overflow-hidden ${heroImg ? 'bg-slate-900 text-white' : 'bg-gradient-to-br from-amber-500 via-amber-500 to-orange-500 text-white'}">
+    ${heroImg ? `<img src="${heroImg}" class="absolute inset-0 w-full h-full object-cover opacity-55" /><div class="absolute inset-0 bg-gradient-to-b from-slate-900/40 via-slate-900/35 to-slate-900/60"></div>` : ''}
+    <div class="relative max-w-4xl mx-auto px-5 py-24 md:py-32 text-center space-y-6">
+      <span class="inline-block px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-semibold tracking-widest uppercase">${escHtml(s.brandEn)}</span>
+      <h1 class="text-3xl md:text-5xl font-bold leading-tight tracking-tight drop-shadow-sm">${escHtml(s.heroTitle)}</h1>
+      <p class="max-w-2xl mx-auto text-base md:text-lg text-white/95 leading-relaxed font-normal">${escHtml(s.heroSubtitle)}</p>
+      <div class="pt-3 flex flex-wrap justify-center gap-3.5">
+        <a href="tours.html" class="px-7 py-3.5 rounded-full bg-white text-slate-900 font-bold text-sm shadow-md hover:bg-amber-50 transition">探索精選行程</a>
+        <a href="blog.html" class="px-7 py-3.5 rounded-full bg-slate-900/40 backdrop-blur-sm border border-white/40 text-white font-semibold text-sm hover:bg-slate-900/60 transition">閱讀旅遊日誌</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Tours -->
+  <section class="bg-white py-16 md:py-20">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-slate-200/80">
+        <div>
+          <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">OUR TOURS</span>
+          <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">精選熱門行程</h2>
+        </div>
+        <a href="tours.html" class="inline-flex items-center text-sm font-semibold text-amber-600 hover:text-amber-700 transition">查看全部行程 →</a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+        ${state.tours.slice(0, 6).map(t => renderTourCard(t, '', inlineMode)).join('')}
+      </div>
+    </div>
+  </section>
+
+  <!-- Latest Blog -->
+  <section class="bg-[#F6F4EE] py-16 md:py-20 border-y border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-slate-200">
+        <div>
+          <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">TRAVEL BLOG</span>
+          <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">最新旅遊日誌</h2>
+        </div>
+        <a href="blog.html" class="inline-flex items-center text-sm font-semibold text-amber-600 hover:text-amber-700 transition">閱讀更多文章 →</a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+        ${state.posts.slice(0, 6).map(p => renderPostCard(p, '', inlineMode)).join('')}
+      </div>
+    </div>
+  </section>
+
+  <!-- Partners -->
+  ${state.partners.length ? `
+  <section id="partners" class="bg-white py-16 md:py-20">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="pb-6 mb-8 border-b border-slate-200/80">
+        <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">PARTNERS</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">我們的合作夥伴</h2>
+      </div>
+      <div class="space-y-6">
+        ${state.partners.map(pt => {
+          const img = getImgSrc(pt.image, '', inlineMode);
+          const feats = (pt.features||'').split('\n').filter(Boolean);
+          return `
+          <div class="bg-[#FAF9F6] rounded-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+            <div class="md:col-span-5 bg-slate-100 min-h-[240px]">
+              ${img ? `<img src="${img}" alt="${escAttr(pt.name)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center bg-amber-50 text-amber-700 font-bold text-lg p-6">${escHtml(pt.name)}</div>`}
+            </div>
+            <div class="md:col-span-7 p-7 md:p-10 flex flex-col justify-center space-y-3.5">
+              <span class="text-xs font-bold text-amber-600 tracking-wide">${escHtml(pt.tagline)}</span>
+              <h3 class="text-xl md:text-2xl font-bold text-slate-900">${escHtml(pt.name)}</h3>
+              <p class="text-sm text-slate-600 leading-7">${escHtml(pt.description)}</p>
+              ${feats.length ? `<ul class="space-y-2 pt-1 text-sm text-slate-700 font-medium">${feats.map(f => `<li class="flex items-start gap-2.5"><span class="text-amber-500 font-bold">✓</span><span>${escHtml(f)}</span></li>`).join('')}</ul>` : ''}
+              ${pt.linkUrl ? `<div class="pt-3"><a href="${escAttr(pt.linkUrl)}" target="_blank" class="inline-block px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition">前往了解 / 預約服務 →</a></div>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  </section>` : ''}
+
+  <!-- Dedicated Contact Info & Inquiry Section -->
+  <section id="contact" class="bg-[#F6F4EE] border-t border-slate-200/80 py-16 md:py-20">
+    <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      
+      <!-- Left: Clean Contact Info List -->
+      <div class="lg:col-span-5 space-y-7">
+        <div class="space-y-2.5">
+          <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">CONTACT US</span>
+          <h2 class="text-2xl md:text-3xl font-bold text-slate-900">聯絡我們</h2>
+          <p class="text-sm text-slate-600 leading-7">若您對我們的行程有任何疑問，或需要客製化包團與旅遊規劃，歡迎隨時透過下方資訊與我們聯繫。</p>
+        </div>
+
+        <div class="space-y-5 pt-1">
+          ${s.address ? `
+          <div class="flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">公司地址</div>
+              <div class="text-sm text-slate-600 mt-0.5 leading-relaxed">${escHtml(s.address)}</div>
+            </div>
+          </div>` : ''}
+
+          ${s.phone ? `
+          <div class="flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">聯絡電話</div>
+              <div class="text-sm text-slate-600 mt-0.5 font-medium">${escHtml(s.phone)}</div>
+              ${s.hours ? `<div class="text-xs text-slate-500 mt-0.5">${escHtml(s.hours)}</div>` : ''}
+            </div>
+          </div>` : ''}
+
+          ${s.lineId ? `
+          <div class="flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">官方 LINE</div>
+              <a href="${escAttr(s.lineUrl)}" target="_blank" class="text-sm font-semibold text-amber-600 hover:underline mt-0.5 inline-block">${escHtml(s.lineId)}（點擊直接加入好友）</a>
+            </div>
+          </div>` : ''}
+
+          <div class="flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">公司資訊</div>
+              <div class="text-sm text-slate-600 mt-0.5 font-medium">${escHtml(s.brandName)}</div>
+              ${s.license ? `<div class="text-xs text-slate-500 mt-0.5">${escHtml(s.license)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Inquiry Form Card -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-6 md:p-9 shadow-sm">
+        <div class="pb-5 mb-6 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-slate-900">線上諮詢表單</h3>
+          <p class="text-xs text-slate-500 mt-1">留下您的旅遊想法，我們將盡快回覆您</p>
+        </div>
+        ${buildContactFormHtml()}
+      </div>
+
+    </div>
+  </section>`;
+
+  return buildLayout({
+    title: '',
+    desc: s.heroSubtitle,
+    ogImage: s.heroImage ? `${s.siteUrl.replace(/\/$/,'')}/images/${s.heroImage}` : '',
+    prefix: '',
+    bodyHtml: body,
+    inlineMode
+  });
+}
+
+function generateToursListHtml() {
+  const body = `
+  <section class="max-w-6xl mx-auto px-5 py-14 md:py-16">
+    <div class="pb-6 mb-10 border-b border-slate-200/80">
+      <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">OUR TOURS</span>
+      <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1 mb-2">我們的行程</h1>
+      <p class="text-sm text-slate-600">精選各地好玩行程，點擊即可查看詳細介紹與線上預訂</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+      ${state.tours.map(t => renderTourCard(t, '', false)).join('')}
+    </div>
+  </section>`;
+  return buildLayout({ title: '我們的行程', desc: '精選旅遊行程列表', prefix: '', bodyHtml: body, inlineMode: false });
+}
+
+function generateTourDetailHtml(t) {
+  const s = state.settings;
+  const img = getImgSrc(t.coverImage, '../', false);
+  const feats = (t.highlights||'').split('\n').filter(Boolean);
+  const body = `
+  <article class="max-w-5xl mx-auto px-5 py-10 md:py-12">
+    <div class="text-xs font-medium text-slate-500 mb-5"><a href="../index.html" class="hover:text-amber-600">首頁</a> <span class="mx-1.5 text-slate-300">/</span> <a href="../tours.html" class="hover:text-amber-600">我們的行程</a> <span class="mx-1.5 text-slate-300">/</span> <span class="text-slate-700">${escHtml(t.region)}</span></div>
+    <div class="aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 mb-8 shadow-sm border border-slate-200/80">
+      ${img ? `<img src="${img}" alt="${escAttr(t.title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center bg-amber-50 text-amber-700 font-bold text-xl">${escHtml(t.title)}</div>`}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div class="lg:col-span-8 space-y-6">
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">${escHtml(t.region)}</span>
+          <span class="px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-xs font-semibold">${escHtml(t.duration)}</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-900 leading-snug">${escHtml(t.title)}</h1>
+        <p class="text-base text-slate-600 leading-relaxed">${escHtml(t.summary)}</p>
+        ${feats.length ? `
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm">
+          <h2 class="font-bold text-slate-900 mb-3.5 text-sm">✨ 行程亮點</h2>
+          <ul class="space-y-2.5 text-sm text-slate-700 font-medium">${feats.map(f => `<li class="flex items-start gap-2.5"><span class="text-amber-500 font-bold">✓</span><span>${escHtml(f)}</span></li>`).join('')}</ul>
+        </div>` : ''}
+        <div class="space-y-3 pt-2">
+          <h2 class="text-lg font-bold text-slate-900 pb-2 border-b border-slate-200/80">行程介紹</h2>
+          <div class="text-slate-700 leading-8 whitespace-pre-line text-[15px]">${escHtml(t.description)}</div>
+        </div>
+      </div>
+      <aside class="lg:col-span-4">
+        <div class="sticky top-24 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
+          <div>
+            <div class="text-xs font-medium text-slate-500">參考價格</div>
+            <div class="text-2xl font-bold text-amber-600 mt-1">${escHtml(t.price)}</div>
+          </div>
+          <a href="${escAttr(t.bookingUrl || s.lineUrl)}" target="_blank" class="block w-full text-center py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">立即線上預訂</a>
+          <a href="${escAttr(s.lineUrl)}" target="_blank" class="block w-full text-center py-3 rounded-xl border border-green-600 text-green-700 hover:bg-green-50 font-semibold text-sm transition">💬 加 LINE 詢問詳情</a>
+        </div>
+      </aside>
+    </div>
+  </article>`;
+  return buildLayout({
+    title: t.title,
+    desc: t.summary,
+    ogImage: t.coverImage ? `${s.siteUrl.replace(/\/$/,'')}/images/${t.coverImage}` : '',
+    prefix: '../',
+    bodyHtml: body,
+    inlineMode: false
+  });
+}
+
+function generateBlogListHtml() {
+  const body = `
+  <section class="max-w-6xl mx-auto px-5 py-14 md:py-16">
+    <div class="pb-6 mb-10 border-b border-slate-200/80">
+      <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">TRAVEL BLOG</span>
+      <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1 mb-2">旅遊部落格</h1>
+      <p class="text-sm text-slate-600">最新景點攻略、在地美食與實拍旅遊日誌</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+      ${state.posts.map(p => renderPostCard(p, '', false)).join('')}
+    </div>
+  </section>`;
+  return buildLayout({ title: '旅遊部落格', desc: '旅遊攻略與景點日誌分享', prefix: '', bodyHtml: body, inlineMode: false });
+}
+
+function generatePostDetailHtml(p) {
+  const s = state.settings;
+  const img = getImgSrc(p.coverImage, '../', false);
+  const blocksHtml = p.blocks.map(b => {
+    if (b.type === 'h2') return `<h2 class="text-xl md:text-2xl font-bold text-slate-900 mt-10 mb-3.5 pl-3.5 border-l-4 border-amber-500 leading-snug">${escHtml(b.content)}</h2>`;
+    if (b.type === 'p') return `<p class="text-slate-700 text-[15px] md:text-base leading-8 my-4 whitespace-pre-line">${escHtml(b.content)}</p>`;
+    if (b.type === 'img' && b.imageId) return `<figure class="my-8"><img src="../images/${escAttr(b.imageId)}" class="w-full rounded-2xl shadow-sm border border-slate-200/80" />${b.caption ? `<figcaption class="text-xs font-medium text-center text-slate-500 mt-2.5">${escHtml(b.caption)}</figcaption>` : ''}</figure>`;
+    if (b.type === 'video') return renderVideoEmbed(b.url);
+    return '';
+  }).join('');
+
+  const body = `
+  <article class="max-w-3xl mx-auto px-5 py-10 md:py-12">
+    <div class="text-xs font-medium text-slate-500 mb-5"><a href="../index.html" class="hover:text-amber-600">首頁</a> <span class="mx-1.5 text-slate-300">/</span> <a href="../blog.html" class="hover:text-amber-600">旅遊部落格</a> <span class="mx-1.5 text-slate-300">/</span> <span class="text-slate-700">${escHtml(p.category)}</span></div>
+    <div class="flex items-center gap-3 mb-3.5">
+      <span class="px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-semibold">${escHtml(p.category)}</span>
+      <span class="text-xs font-medium text-slate-500">${escHtml(p.date)}</span>
+    </div>
+    <h1 class="text-2xl md:text-3xl font-bold text-slate-900 leading-snug mb-6">${escHtml(p.title)}</h1>
+    ${img ? `<img src="${img}" alt="${escAttr(p.title)}" class="w-full aspect-[16/10] object-cover rounded-2xl shadow-sm border border-slate-200/80 mb-8" />` : ''}
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 md:p-10 shadow-sm">
+      ${blocksHtml}
+    </div>
+    <div class="mt-10 p-6 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <div class="font-bold text-slate-900 text-sm">喜歡這篇旅遊分享嗎？</div>
+        <div class="text-xs text-slate-600 mt-1">有任何行程規劃或客製化包團需求，歡迎加入官方 LINE 聊聊！</div>
+      </div>
+      <a href="${escAttr(s.lineUrl)}" target="_blank" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm shrink-0 transition">LINE 專人諮詢</a>
+    </div>
+  </article>`;
+  return buildLayout({
+    title: p.title,
+    desc: p.summary,
+    ogImage: p.coverImage ? `${s.siteUrl.replace(/\/$/,'')}/images/${p.coverImage}` : '',
+    prefix: '../',
+    bodyHtml: body,
+    inlineMode: false
+  });
+}
+
+function generateSitemapXml() {
+  const base = (state.settings.siteUrl || 'https://example.vercel.app').replace(/\/$/, '');
+  const urls = [
+    `${base}/`,
+    `${base}/tours.html`,
+    `${base}/blog.html`,
+    ...state.tours.map(t => `${base}/tours/${t.id}.html`),
+    ...state.posts.map(p => `${base}/blog/${p.id}.html`)
+  ];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n') + `\n</urlset>`;
+}
+
+// ================= PREVIEW / EXPORT / IMPORT =================
+function previewHome() {
+  const html = generateHomeHtml(true);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  window.open(URL.createObjectURL(blob), '_blank');
+}
+
+async function exportZip() {
+  const btn = document.getElementById('exportBtn');
+  btn.disabled = true; btn.innerHTML = '⏳ 打包中...';
+  try {
+    const zip = new JSZip();
+    zip.file('index.html', generateHomeHtml(false));
+    zip.file('tours.html', generateToursListHtml());
+    zip.file('blog.html', generateBlogListHtml());
+    zip.file('sitemap.xml', generateSitemapXml());
+    zip.file('site-data.json', JSON.stringify(state, null, 2));
+
+    const toursFolder = zip.folder('tours');
+    state.tours.forEach(t => toursFolder.file(`${t.id}.html`, generateTourDetailHtml(t)));
+
+    const blogFolder = zip.folder('blog');
+    state.posts.forEach(p => blogFolder.file(`${p.id}.html`, generatePostDetailHtml(p)));
+
+    const imgFolder = zip.folder('images');
+    for (const [filename, dataUrl] of Object.entries(imagesStore)) {
+      const base64 = dataUrl.split(',')[1];
+      if (base64) imgFolder.file(filename, base64, { base64: true });
+    }
+
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ivytour-website.zip';
+    a.click();
+  } catch (e) {
+    alert('匯出失敗：' + e.message);
+  }
+  btn.disabled = false; btn.innerHTML = '<span>📦 一鍵匯出部署 ZIP</span>';
+}
+
+async function importFromZip(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const zip = await JSZip.loadAsync(file);
+    const dataFile = zip.file('site-data.json');
+    if (!dataFile) throw new Error('ZIP 內找不到 site-data.json');
+    const jsonText = await dataFile.async('string');
+    state = JSON.parse(jsonText);
+
+    const imgPromises = [];
+    zip.folder('images').forEach((relPath, f) => {
+      if (!f.dir) {
+        imgPromises.push(f.async('base64').then(b64 => {
+          imagesStore[relPath] = 'data:image/webp;base64,' + b64;
+        }));
+      }
+    });
+    await Promise.all(imgPromises);
+    renderAll();
+    alert('✅ 已成功載入舊專案資料與圖片！');
+  } catch (e) {
+    alert('匯入失敗：' + e.message);
+  }
+  event.target.value = '';
+}
+
+function renderAll() {
+  renderSettings();
+  renderTours();
+  renderBlog();
+  renderPartners();
+}
+
+renderAll();
+</script>
+</body>
+</html>
