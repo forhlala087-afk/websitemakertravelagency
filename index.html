@@ -1904,7 +1904,6 @@ function generateTourDetailHtml(t) {
               ${g.day ? `
               <div class="flex items-center gap-3 mb-6 pb-3.5 border-b border-slate-200/90">
                 <span class="px-4 py-1.5 rounded-full bg-slate-900 text-white text-sm font-bold tracking-wide shadow-sm">${escHtml(g.day)}</span>
-                <span class="text-xs font-medium text-slate-500">共 ${g.items.length} 個行程節點</span>
               </div>` : ''}
               <div class="space-y-5 relative before:hidden sm:before:block before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-0.5 before:bg-amber-200">
                 ${g.items.map((it, idx) => {
