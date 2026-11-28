@@ -115,9 +115,19 @@
                 <span id="heroImgPreview" class="text-xs text-amber-700"></span>
               </div>
             </div>
+            <div class="md:col-span-2 pt-3 border-t border-amber-100/80">
+              <label class="block text-sm text-gray-600 mb-1">
+                品牌 Logo 與網站小圖示 (Favicon)
+                <span class="ml-1.5 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-xs font-normal">建議尺寸：512 × 512 px（1:1 正方形）</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-3 mt-1.5">
+                <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.settings.logoImage = id; renderSettings(); }, 512)" class="text-sm" />
+                <button type="button" onclick="openCropperForSlot((id)=>{ state.settings.logoImage = id; renderSettings(); }, 512, 512)" class="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁成正方形並上傳</button>
+                <span id="logoImgPreview" class="text-xs text-amber-700"></span>
+              </div>
+            </div>
           </div>
         </div>
-
         <div class="card p-6 space-y-5">
           <h2 class="text-lg font-semibold text-gray-800 border-b border-amber-100/80 pb-3">🏢 公司資訊與社群連結</h2>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -385,6 +395,7 @@ let state = {
     heroTitle: "帶你探索台灣與世界最美的風景",
     heroSubtitle: "精選海島跳島、花蓮深度遊與客製化行程，不用自己做功課就能輕鬆出發！",
     heroImage: "",
+    logoImage: "",
     about: "艾咪兔一旅行社（Ivy TouR）專注於打造高質感、輕鬆無壓力的旅遊體驗。無論是國內離島跳島、花蓮秘境探索，或是客製化親友包團，我們都為你妥善安排每一段旅程。",
     lineId: "@opx1919i",
     lineUrl: "https://line.me/R/ti/p/@opx1919i",
@@ -487,6 +498,7 @@ function setGhStatus(type, htmlMsg) {
 function getReferencedImageIds() {
   const ids = new Set();
   if (state.settings.heroImage) ids.add(state.settings.heroImage);
+  if (state.settings.logoImage) ids.add(state.settings.logoImage);
   (state.tours || []).forEach(t => {
     if (t.coverImage) ids.add(t.coverImage);
     (t.itinerary || []).forEach(it => { if (it.image) ids.add(it.image); });
@@ -909,6 +921,9 @@ function renderSettings() {
   document.getElementById('heroImgPreview').innerHTML = s.heroImage && imagesStore[s.heroImage]
     ? `<img src="${imagesStore[s.heroImage]}" class="h-12 rounded shadow-sm inline-block" /> <span class="ml-1">已上傳 (${s.heroImage})</span>`
     : '尚未上傳（將使用柔和暖陽漸層背景）';
+  document.getElementById('logoImgPreview').innerHTML = s.logoImage && imagesStore[s.logoImage]
+    ? `<img src="${imagesStore[s.logoImage]}" class="w-10 h-10 rounded-xl object-cover shadow-sm inline-block" /> <span class="ml-1">已上傳</span> <button type="button" onclick="state.settings.logoImage=''; renderSettings();" class="ml-2 text-red-400 hover:underline">移除</button>`
+    : '尚未上傳（將使用預設 ☀ 圖示）';
 }
 
 function syncSettings() {
@@ -1392,6 +1407,8 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
   const s = state.settings;
   const fullTitle = title ? `${title} | ${s.brandName} ${s.brandEn}` : `${s.brandName} ${s.brandEn}`;
   const ogImgTag = ogImage ? `<meta property="og:image" content="${escAttr(ogImage)}" />` : '';
+  const logoImg = getImgSrc(s.logoImage, prefix, inlineMode);
+  const faviconTag = logoImg ? `<link rel="icon" href="${escAttr(logoImg)}" /><link rel="apple-touch-icon" href="${escAttr(logoImg)}" />` : '';
   return `<!DOCTYPE html>
 <html lang="zh-Hant" class="scroll-smooth">
 <head>
@@ -1402,6 +1419,7 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
   <meta property="og:title" content="${escAttr(fullTitle)}" />
   <meta property="og:description" content="${escAttr(desc || s.heroSubtitle)}" />
   ${ogImgTag}
+  ${faviconTag}
   <script src="https://cdn.tailwindcss.com"><\/script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1422,7 +1440,9 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
   <header class="md:sticky md:top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-4 sm:px-5 min-h-[68px] py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       <a href="${prefix}index.html" class="flex items-center gap-3 group">
-        <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0 group-hover:bg-amber-600 transition">☀</span>
+        ${logoImg
+          ? `<img src="${logoImg}" alt="${escAttr(s.brandName)}" class="w-10 h-10 rounded-xl object-cover shadow-sm shrink-0" />`
+          : `<span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0 group-hover:bg-amber-600 transition">☀</span>`}
         <div class="flex flex-col justify-center">
           <div class="text-[17px] font-bold text-slate-900 leading-tight tracking-normal">${escHtml(s.brandName)}</div>
           <div class="text-[11px] font-semibold text-amber-700 leading-tight tracking-wide mt-0.5">${escHtml(s.brandEn)}</div>
