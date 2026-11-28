@@ -1956,12 +1956,12 @@ function generateTourDetailHtml(t) {
           <div class="text-slate-700 leading-8 whitespace-pre-line text-[15px]">${escHtml(t.description)}</div>
         </div>
       </div>
-      <aside class="lg:col-span-4">
+      <aside class="lg:col-span-4 space-y-6">
         ${(() => {
           const plans = getTourPlans(t);
           const first = plans[0];
           return `
-          <div class="sticky top-24 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">
             <div>
               <div class="text-xs font-semibold text-slate-500 mb-2.5">方案類型</div>
               <div class="space-y-2">
@@ -1987,35 +1987,32 @@ function generateTourDetailHtml(t) {
             </div>
           </div>`;
         })()}
+
+        <!-- 模擬 AI 行程快問快答 -->
+        <section class="lg:sticky lg:top-24 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-slate-900 text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center text-sm shrink-0">🤖</span>
+            <div>
+              <div class="text-sm font-bold leading-tight">行程快問快答小幫手</div>
+              <div class="text-[11px] text-slate-300">點選問題立即整理重點</div>
+            </div>
+          </div>
+          <div id="qa-chat-box" class="p-4 space-y-3 bg-[#FAF9F6] max-h-64 overflow-y-auto text-sm">
+            <div class="flex items-start gap-2">
+              <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>
+              <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-3.5 py-2 text-slate-700 text-xs leading-relaxed shadow-sm">
+                哈囉！想快速了解這趟行程嗎？直接點選下方的問題按鈕 👇
+              </div>
+            </div>
+          </div>
+          <div class="p-3 bg-white border-t border-slate-100 flex flex-wrap gap-1.5">
+            ${getEffectiveTourQa(t).map((qa, idx) => `
+              <button type="button" onclick="askTourQa(${idx})" class="px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition text-left">${escHtml(qa.q)}</button>
+            `).join('')}
+          </div>
+        </section>
       </aside>
     </div>
-
-    <!-- 模擬 AI 行程快問快答 -->
-    <section class="mt-10 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center text-sm">🤖</span>
-          <div>
-            <div class="text-sm font-bold leading-tight">行程快問快答小幫手</div>
-            <div class="text-[11px] text-slate-300">點選下方常見問題，立即為您整理重點</div>
-          </div>
-        </div>
-      </div>
-      <div id="qa-chat-box" class="p-4 sm:p-5 space-y-3 bg-[#FAF9F6] max-h-80 overflow-y-auto text-sm">
-        <div class="flex items-start gap-2.5">
-          <span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>
-          <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-700 leading-relaxed shadow-sm">
-            哈囉！想快速了解這趟行程嗎？直接點選下方的問題按鈕，我馬上幫您整理重點 👇
-          </div>
-        </div>
-      </div>
-      <div class="p-3.5 sm:p-4 bg-white border-t border-slate-100 flex flex-wrap gap-2">
-        ${getEffectiveTourQas(t).map((qa, idx) => `
-          <button type="button" onclick="askTourQa(${idx})" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">${escHtml(qa.q)}</button>
-        `).join('')}
-      </div>
-    </section>
-
     ${(() => {
       const validItinerary = (t.itinerary || []).filter(it => (it.time || '').trim() || (it.location || '').trim() || it.image || (it.meetingInfo || '').trim());
       if (!validItinerary.length) return '';
