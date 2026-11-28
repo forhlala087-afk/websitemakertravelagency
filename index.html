@@ -2141,7 +2141,8 @@ function generateTourDetailHtml(t) {
       setTimeout(function() {
         botRow.children[1].className = 'bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-700 leading-relaxed shadow-sm max-w-[88%]';
         botRow.children[1].innerHTML = item.a;
-        box.scrollTop = box.scrollHeight;
+        var targetTop = userRow.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12;
+        box.scrollTo({ top: targetTop, behavior: 'smooth' });
       }, 320);
     }
   <\/script>`;
