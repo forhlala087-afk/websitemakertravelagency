@@ -487,7 +487,10 @@ function setGhStatus(type, htmlMsg) {
 function getReferencedImageIds() {
   const ids = new Set();
   if (state.settings.heroImage) ids.add(state.settings.heroImage);
-  (state.tours || []).forEach(t => { if (t.coverImage) ids.add(t.coverImage); });
+  (state.tours || []).forEach(t => {
+    if (t.coverImage) ids.add(t.coverImage);
+    (t.itinerary || []).forEach(it => { if (it.image) ids.add(it.image); });
+  });
   (state.posts || []).forEach(p => {
     if (p.coverImage) ids.add(p.coverImage);
     (p.blocks || []).forEach(b => { if (b.type === 'img' && b.imageId) ids.add(b.imageId); });
@@ -977,6 +980,23 @@ function moveTourPlan(tourIdx, planIdx, dir) {
   renderTours();
 }
 
+function addItineraryItem(tourIdx) {
+  const t = state.tours[tourIdx];
+  if (!Array.isArray(t.itinerary)) t.itinerary = [];
+  t.itinerary.push({ time: '09:00', location: '', image: '', meetingInfo: '', mapQuery: '' });
+  renderTours();
+}
+
+function removeItineraryItem(tourIdx, itemIdx) {
+  state.tours[tourIdx].itinerary.splice(itemIdx, 1);
+  renderTours();
+}
+
+function moveItineraryItem(tourIdx, itemIdx, dir) {
+  moveItem(state.tours[tourIdx].itinerary, itemIdx, itemIdx + dir);
+  renderTours();
+}
+
 function renderTours() {
   updateCounts();
   const container = document.getElementById('toursList');
@@ -1075,6 +1095,63 @@ function renderTours() {
             </div>
           </div>
         `).join('') : '<div class="text-xs text-gray-400">目前未設定多方案（將使用上方的預設價格與預訂連結）。</div>'}
+      </div>
+
+      <!-- 行程表 -->
+      <div class="bg-blue-50/40 rounded-xl p-4 space-y-3 border border-blue-100/80">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-gray-700">🗓️ 行程表（沒新增則官網自動隱藏）</div>
+            <div class="text-[11px] text-gray-400">可填寫時間、地點、照片，以及第一個時間點下方的「集合點與地圖資訊」</div>
+          </div>
+          <button type="button" onclick="addItineraryItem(${i})" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-blue-800 hover:bg-blue-50 font-medium shrink-0">＋ 新增行程節點</button>
+        </div>
+        ${(t.itinerary && t.itinerary.length) ? t.itinerary.map((it, ii) => `
+          <div class="bg-white p-3.5 rounded-lg border border-gray-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-medium">節點 ${ii + 1}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="moveItineraryItem(${i},${ii},-1)" ${ii===0?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↑</button>
+                <button type="button" onclick="moveItineraryItem(${i},${ii},1)" ${ii===t.itinerary.length-1?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↓</button>
+                <button type="button" onclick="removeItineraryItem(${i},${ii})" class="ml-1 text-xs text-red-400 hover:text-red-600">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div>
+                <label class="text-[11px] text-gray-400">1. 時間（例如：08:30 或 Day 1 09:00）</label>
+                <input value="${escAttr(it.time)}" oninput="state.tours[${i}].itinerary[${ii}].time=this.value" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-[11px] text-gray-400">2. 地點 / 行程內容</label>
+                <input value="${escAttr(it.location)}" oninput="state.tours[${i}].itinerary[${ii}].location=this.value" placeholder="例如：花蓮火車站集合出發、太魯閣天祥漫遊..." class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-gray-400">3. 景點圖片（選填，建議 1200 × 800 px）</label>
+              <div class="flex flex-wrap items-center gap-2.5 mt-1">
+                <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.tours[${i}].itinerary[${ii}].image=id; renderTours(); }, 1200)" class="text-xs" />
+                <button type="button" onclick="openCropperForSlot((id)=>{ state.tours[${i}].itinerary[${ii}].image=id; renderTours(); }, 1200, 800)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+                ${it.image && imagesStore[it.image] ? `<img src="${imagesStore[it.image]}" class="h-10 rounded shadow-sm" /><button type="button" onclick="state.tours[${i}].itinerary[${ii}].image=''; renderTours();" class="text-[11px] text-red-400 hover:underline">移除圖片</button>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1.5 border-t border-gray-100">
+              <div>
+                <label class="text-[11px] text-gray-400">4. 集合點說明（選填，可填在第一個時間下）</label>
+                <input value="${escAttr(it.meetingInfo || '')}" oninput="state.tours[${i}].itinerary[${ii}].meetingInfo=this.value" placeholder="例如：花蓮火車站前站旅遊服務中心旁集合" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] text-gray-400">地圖搜尋地址或地標（填了就會出現「查看地圖」按鈕）</label>
+                <input value="${escAttr(it.mapQuery || '')}" oninput="state.tours[${i}].itinerary[${ii}].mapQuery=this.value" placeholder="例如：花蓮車站 或 花蓮縣花蓮市國聯一路100號" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+          </div>
+        `).join('') : '<div class="text-xs text-gray-400">尚未新增行程表（官網將自動隱藏此區塊）。</div>'}
+      </div>
+
+      <!-- 注意事項 -->
+      <div>
+        <label class="text-xs text-gray-500">⚠️ 注意事項（一行一點，若留空則官網自動隱藏此區塊）</label>
+        <textarea rows="3" oninput="state.tours[${i}].notes=this.value" placeholder="例如：\n請於出發前 15 分鐘抵達集合地點\n如遇天候因素將視情況調整行程" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm mt-1">${escHtml(t.notes || '')}</textarea>
       </div>
     </div>
   `).join('');
@@ -1794,6 +1871,65 @@ function generateTourDetailHtml(t) {
         })()}
       </aside>
     </div>
+
+    ${(() => {
+      const validItinerary = (t.itinerary || []).filter(it => (it.time || '').trim() || (it.location || '').trim() || it.image || (it.meetingInfo || '').trim());
+      if (!validItinerary.length) return '';
+      return `
+      <section class="mt-12 pt-10 border-t border-slate-200/80">
+        <div class="mb-6">
+          <span class="text-xs font-bold text-amber-600 tracking-widest uppercase">ITINERARY</span>
+          <h2 class="text-xl md:text-2xl font-bold text-slate-900 mt-1">🗓️ 行程表</h2>
+        </div>
+        <div class="space-y-6 relative before:hidden sm:before:block before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-0.5 before:bg-amber-200">
+          ${validItinerary.map((it, idx) => {
+            const itImg = getImgSrc(it.image, '../', false);
+            const hasMeeting = (it.meetingInfo || '').trim() || (it.mapQuery || '').trim();
+            const mapQ = encodeURIComponent((it.mapQuery || it.meetingInfo || '').trim());
+            return `
+            <div class="relative sm:pl-11">
+              <div class="hidden sm:flex absolute left-0 top-1.5 w-8 h-8 rounded-full bg-amber-500 text-white text-xs font-bold items-center justify-center shadow-sm">${idx + 1}</div>
+              <div class="bg-white rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-sm space-y-3.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  ${it.time ? `<span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-bold">${escHtml(it.time)}</span>` : ''}
+                  ${it.location ? `<h3 class="text-base md:text-lg font-bold text-slate-900">${escHtml(it.location)}</h3>` : ''}
+                </div>
+                ${itImg ? `<div class="rounded-xl overflow-hidden border border-slate-200/80 max-w-xl"><img src="${itImg}" alt="${escAttr(it.location || '行程圖片')}" class="w-full aspect-[16/10] object-cover" /></div>` : ''}
+                ${hasMeeting ? `
+                <div class="bg-[#FAF9F6] rounded-xl p-4 border border-slate-200/80 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-sm text-slate-700">
+                      <span class="font-bold text-slate-900">📍 集合點資訊：</span>${escHtml(it.meetingInfo || it.mapQuery)}
+                    </div>
+                    ${mapQ ? `
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="toggleItinMap('itin-map-${idx}', this)" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-700 hover:bg-amber-50 text-xs font-semibold transition">🗺️ 展開地圖</button>
+                      <a href="https://www.google.com/maps/search/?api=1&query=${mapQ}" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">開啟導航 ↗</a>
+                    </div>` : ''}
+                  </div>
+                  ${mapQ ? `
+                  <div id="itin-map-${idx}" class="hidden pt-2">
+                    <iframe class="w-full h-64 rounded-xl border border-slate-200" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${mapQ}&t=&z=15&ie=UTF8&iwloc=&output=embed"></iframe>
+                  </div>` : ''}
+                </div>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`;
+    })()}
+
+    ${(() => {
+      const noteLines = (t.notes || '').split('\n').map(x => x.trim()).filter(Boolean);
+      if (!noteLines.length) return '';
+      return `
+      <section class="mt-10 bg-amber-50/50 rounded-2xl p-6 md:p-7 border border-amber-200/70">
+        <h2 class="text-lg font-bold text-slate-900 mb-3.5">⚠️ 注意事項</h2>
+        <ul class="space-y-2 text-sm text-slate-700 leading-relaxed">
+          ${noteLines.map(n => `<li class="flex items-start gap-2.5"><span class="text-amber-600 font-bold">•</span><span>${escHtml(n)}</span></li>`).join('')}
+        </ul>
+      </section>`;
+    })()}
   </article>
   <script>
     function selectTourPlan(btn) {
@@ -1803,6 +1939,12 @@ function generateTourDetailHtml(t) {
       btn.className = 'plan-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition flex items-center justify-between gap-2 border-2 border-amber-500 bg-amber-50/70 text-amber-900 font-bold';
       document.getElementById('plan-price').textContent = btn.dataset.price || '';
       document.getElementById('plan-book-btn').href = btn.dataset.url || '#';
+    }
+    function toggleItinMap(id, btn) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var isHidden = el.classList.toggle('hidden');
+      btn.textContent = isHidden ? '🗺️ 展開地圖' : '🗺️ 收起地圖';
     }
   <\/script>`;
   return buildLayout({
