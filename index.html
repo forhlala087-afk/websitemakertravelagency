@@ -1958,31 +1958,32 @@ function generateTourDetailHtml(t) {
       </div>
       <aside class="lg:col-span-4 space-y-6">
         <!-- 模擬 AI 行程快問快答 -->
-        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-amber-50/70 border-b border-amber-100/80 flex items-center gap-2.5">
+        <section class="h-[360px] flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-amber-50/70 border-b border-amber-100/80 flex items-center gap-2.5 shrink-0">
             <span class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm shrink-0 shadow-sm">🤖</span>
             <div>
               <div class="text-sm font-bold text-slate-900 leading-tight">行程快問快答小幫手</div>
               <div class="text-[11px] text-slate-500">點選問題立即整理重點</div>
             </div>
           </div>
-          <div id="qa-chat-box" class="p-4 space-y-3 bg-[#FAF9F6] max-h-64 overflow-y-auto text-sm">
-            <div class="flex items-start gap-2">
-              <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>
-              <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-3.5 py-2 text-slate-700 text-xs leading-relaxed shadow-sm">
-                哈囉！想快速了解這趟行程嗎？直接點選下方的問題按鈕 👇
+          <div id="qa-chat-box" class="flex-1 p-4 space-y-3 bg-[#FAF9F6] overflow-y-auto text-sm">
+            <div id="qa-messages" class="space-y-3">
+              <div class="flex items-start gap-2">
+                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>
+                <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-3.5 py-2 text-slate-700 text-xs leading-relaxed shadow-sm">
+                  哈囉！想快速了解這趟行程嗎？直接點選下方的問題按鈕 👇
+                </div>
+              </div>
+            </div>
+            <div id="qa-options" class="pt-3 mt-1 border-t border-slate-200/70">
+              <div class="max-h-[144px] overflow-y-auto pr-1 flex flex-col items-start gap-1.5">
+                ${getEffectiveTourQas(t).map((qa, idx) => `
+                  <button type="button" onclick="askTourQa(${idx})" class="px-3 py-1.5 rounded-full border border-amber-200 bg-white hover:bg-amber-50 text-amber-900 text-xs font-semibold transition text-left shrink-0 shadow-sm">${escHtml(qa.q)}</button>
+                `).join('')}
               </div>
             </div>
           </div>
-          <div class="p-3 bg-white border-t border-slate-100">
-            <div class="max-h-[144px] overflow-y-auto pr-1 flex flex-col items-start gap-1.5">
-              ${getEffectiveTourQas(t).map((qa, idx) => `
-                <button type="button" onclick="askTourQa(${idx})" class="px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition text-left shrink-0">${escHtml(qa.q)}</button>
-              `).join('')}
-            </div>
-          </div>
         </section>
-
         ${(() => {
           const plans = getTourPlans(t);
           const first = plans[0];
@@ -2124,25 +2125,30 @@ function generateTourDetailHtml(t) {
     function askTourQa(key) {
       var item = TOUR_QA_DATA[key];
       var box = document.getElementById('qa-chat-box');
-      if (!item || !box) return;
+      var msgs = document.getElementById('qa-messages');
+      if (!item || !box || !msgs) return;
 
       var userRow = document.createElement('div');
       userRow.className = 'flex justify-end';
       userRow.innerHTML = '<div class="bg-amber-500 text-white rounded-2xl rounded-tr-none px-4 py-2 text-sm font-medium shadow-sm max-w-[85%]">' + item.q + '</div>';
-      box.appendChild(userRow);
+      msgs.appendChild(userRow);
 
       var botRow = document.createElement('div');
       botRow.className = 'flex items-start gap-2.5';
       botRow.innerHTML = '<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>'
         + '<div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-500 shadow-sm max-w-[88%]">正在整理資料...</div>';
-      box.appendChild(botRow);
-      box.scrollTop = box.scrollHeight;
+      msgs.appendChild(botRow);
+
+      var scrollToUser = function() {
+        var targetTop = userRow.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12;
+        box.scrollTo({ top: targetTop, behavior: 'smooth' });
+      };
+      scrollToUser();
 
       setTimeout(function() {
         botRow.children[1].className = 'bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-700 leading-relaxed shadow-sm max-w-[88%]';
         botRow.children[1].innerHTML = item.a;
-        var targetTop = userRow.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12;
-        box.scrollTo({ top: targetTop, behavior: 'smooth' });
+        scrollToUser();
       }, 320);
     }
   <\/script>`;
