@@ -1893,6 +1893,34 @@ function generateTourDetailHtml(t) {
       </aside>
     </div>
 
+    <!-- 模擬 AI 行程快問快答 -->
+    <section class="mt-10 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center text-sm">🤖</span>
+          <div>
+            <div class="text-sm font-bold leading-tight">行程快問快答小幫手</div>
+            <div class="text-[11px] text-slate-300">點選下方常見問題，立即為您整理重點</div>
+          </div>
+        </div>
+      </div>
+      <div id="qa-chat-box" class="p-4 sm:p-5 space-y-3 bg-[#FAF9F6] max-h-80 overflow-y-auto text-sm">
+        <div class="flex items-start gap-2.5">
+          <span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>
+          <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-700 leading-relaxed shadow-sm">
+            哈囉！想快速了解這趟行程嗎？直接點選下方的問題按鈕，我馬上幫您整理重點 👇
+          </div>
+        </div>
+      </div>
+      <div class="p-3.5 sm:p-4 bg-white border-t border-slate-100 flex flex-wrap gap-2">
+        <button type="button" onclick="askTourQa('intro')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">✨ 簡單介紹這套行程？</button>
+        <button type="button" onclick="askTourQa('price')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">💰 開團日期與價格如何？</button>
+        <button type="button" onclick="askTourQa('spots')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">📍 會經過哪些特色景點？</button>
+        <button type="button" onclick="askTourQa('notes')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">⚠️ 有哪些注意事項？</button>
+        <button type="button" onclick="askTourQa('custom')" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">💬 特殊需求 / 聯絡真人客服</button>
+      </div>
+    </section>
+
     ${(() => {
       const validItinerary = (t.itinerary || []).filter(it => (it.time || '').trim() || (it.location || '').trim() || it.image || (it.meetingInfo || '').trim());
       if (!validItinerary.length) return '';
@@ -1993,6 +2021,63 @@ function generateTourDetailHtml(t) {
       if (!el) return;
       var isHidden = el.classList.toggle('hidden');
       btn.textContent = isHidden ? '🗺️ 展開地圖' : '🗺️ 收起地圖';
+    }
+    var TOUR_QA_DATA = ${JSON.stringify((() => {
+      const plans = getTourPlans(t);
+      const planLines = plans.map(pl => '• ' + (pl.name || '標準方案') + '：' + (pl.price || t.price || '依預訂頁為主')).join('<br>');
+      const spots = (t.itinerary || []).map(it => (it.location || '').trim()).filter(Boolean);
+      const spotText = spots.length
+        ? '這趟行程預計走訪以下地點：<br>' + spots.map(x => '• ' + escHtml(x)).join('<br>')
+        : (feats.length ? '本行程主打亮點包含：<br>' + feats.map(x => '• ' + escHtml(x)).join('<br>') : escHtml(t.summary || '詳細景點請參考上方行程介紹。'));
+      const noteArr = (t.notes || '').split('\n').map(x => x.trim()).filter(Boolean);
+      const noteText = (noteArr.length ? noteArr.map(x => '• ' + escHtml(x)).join('<br>') + '<br>' : '')
+        + '• 若有不佔位兒童、加床或其他特殊報價需求，請透過表單或官方 LINE 聯繫專人。';
+      return {
+        intro: {
+          q: '簡單介紹這套行程？',
+          a: escHtml(t.summary || '') + (feats.length ? '<br><br><b>✨ 行程亮點：</b><br>' + feats.map(x => '• ' + escHtml(x)).join('<br>') : '')
+        },
+        price: {
+          q: '開團日期與價格如何？',
+          a: '目前提供以下方案參考價格：<br>' + planLines + '<br><br>※ 實際開團日期與付款金額，請點擊上方「立即線上預訂」查看最新梯次。'
+        },
+        spots: {
+          q: '會經過哪些特色景點？',
+          a: spotText
+        },
+        notes: {
+          q: '有哪些注意事項？',
+          a: noteText
+        },
+        custom: {
+          q: '特殊需求 / 聯絡真人客服',
+          a: '沒問題！如果有包團、客製化路線或特殊報價需求，歡迎直接點擊右下角「LINE」加好友，或回到 <a href="../index.html#contact" class="text-amber-700 font-semibold underline">線上諮詢表單</a> 留言，專人會盡快回覆您！'
+        }
+      };
+    })()).replace(/<\//g, '<\\/')};
+
+    function askTourQa(key) {
+      var item = TOUR_QA_DATA[key];
+      var box = document.getElementById('qa-chat-box');
+      if (!item || !box) return;
+
+      var userRow = document.createElement('div');
+      userRow.className = 'flex justify-end';
+      userRow.innerHTML = '<div class="bg-amber-500 text-white rounded-2xl rounded-tr-none px-4 py-2 text-sm font-medium shadow-sm max-w-[85%]">' + item.q + '</div>';
+      box.appendChild(userRow);
+
+      var botRow = document.createElement('div');
+      botRow.className = 'flex items-start gap-2.5';
+      botRow.innerHTML = '<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">🤖</span>'
+        + '<div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-500 shadow-sm max-w-[88%]">正在整理資料...</div>';
+      box.appendChild(botRow);
+      box.scrollTop = box.scrollHeight;
+
+      setTimeout(function() {
+        botRow.children[1].className = 'bg-white border border-slate-200/80 rounded-2xl rounded-tl-none px-4 py-2.5 text-slate-700 leading-relaxed shadow-sm max-w-[88%]';
+        botRow.children[1].innerHTML = item.a;
+        box.scrollTop = box.scrollHeight;
+      }, 320);
     }
   <\/script>`;
   return buildLayout({
