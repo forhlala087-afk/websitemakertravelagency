@@ -1417,13 +1417,13 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900">
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden break-words selection:bg-amber-200 selection:text-slate-900">
   <!-- Navbar -->
   <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-5 h-[72px] flex items-center justify-between">
-      <a href="${prefix}index.html" class="flex items-center gap-3.5 group">
+    <div class="max-w-6xl mx-auto px-5 min-h-[72px] py-2.5 flex items-center justify-between gap-3">
+      <a href="${prefix}index.html" class="flex items-center gap-3 group min-w-0">
         <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0 group-hover:bg-amber-600 transition">☀</span>
-        <div class="flex flex-col justify-center">
+        <div class="flex flex-col justify-center min-w-0">
           <div class="text-[17px] font-bold text-slate-900 leading-tight tracking-normal">${escHtml(s.brandName)}</div>
           <div class="text-[11px] font-semibold text-amber-700 leading-tight tracking-wide mt-0.5">${escHtml(s.brandEn)}</div>
         </div>
@@ -1437,7 +1437,7 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
         <a href="${prefix}index.html#contact" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">聯絡我們</a>
       </nav>
 
-      <a href="${escAttr(s.lineUrl)}" target="_blank" class="md:hidden px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">LINE 諮詢</a>
+      <a href="${escAttr(s.lineUrl)}" target="_blank" class="md:hidden shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">LINE 諮詢</a>
     </div>
   </header>
 
@@ -1502,7 +1502,7 @@ function renderTourCard(t, prefix, inlineMode) {
         <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-600 transition line-clamp-2 leading-snug">${escHtml(t.title)}</h3>
         <p class="text-sm text-slate-600 line-clamp-2 leading-relaxed">${escHtml(t.summary)}</p>
       </div>
-      <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between">
+      <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <span class="text-amber-600 font-bold text-lg">${escHtml((t.plans && t.plans.length && t.plans[0].price) ? t.plans[0].price : t.price)}</span>
         <span class="text-xs font-semibold text-slate-500 group-hover:text-amber-600 transition">查看詳情 →</span>
       </div>
