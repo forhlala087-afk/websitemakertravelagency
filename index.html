@@ -1012,6 +1012,69 @@ function moveItineraryItem(tourIdx, itemIdx, dir) {
   renderTours();
 }
 
+function getDefaultTourQas(t) {
+  const feats = (t.highlights || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const plans = getTourPlans(t);
+  const planLines = plans.map(pl => '• ' + (pl.name || '標準方案') + '：' + (pl.price || t.price || '依預訂頁為主')).join('\n');
+  const spots = (t.itinerary || []).map(it => (it.location || '').trim()).filter(Boolean);
+  const spotText = spots.length
+    ? '這趟行程預計走訪以下地點：\n' + spots.map(x => '• ' + x).join('\n')
+    : (feats.length ? '本行程主打亮點包含：\n' + feats.map(x => '• ' + x).join('\n') : (t.summary || '詳細景點請參考上方行程介紹。'));
+  const noteArr = (t.notes || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const noteText = (noteArr.length ? noteArr.map(x => '• ' + x).join('\n') + '\n' : '')
+    + '• 若有不佔位兒童、加床或其他特殊報價需求，請透過表單或官方 LINE 聯繫專人。';
+
+  return [
+    {
+      q: '✨ 簡單介紹這套行程？',
+      a: (t.summary || '') + (feats.length ? '\n\n✨ 行程亮點：\n' + feats.map(x => '• ' + x).join('\n') : '')
+    },
+    {
+      q: '💰 開團日期與價格如何？',
+      a: '目前提供以下方案參考價格：\n' + planLines + '\n\n※ 實際開團日期與付款金額，請點擊上方「立即線上預訂」查看最新梯次。'
+    },
+    {
+      q: '📍 會經過哪些特色景點？',
+      a: spotText
+    },
+    {
+      q: '⚠️ 有哪些注意事項？',
+      a: noteText
+    },
+    {
+      q: '💬 特殊需求 / 聯絡真人客服',
+      a: '沒問題！如果有包團、客製化路線或特殊報價需求，歡迎直接點擊右下角「LINE」加好友，或回到首頁「線上諮詢表單」留言，專人會盡快回覆您！'
+    }
+  ];
+}
+
+function getEffectiveTourQas(t) {
+  const custom = (Array.isArray(t.qas) ? t.qas : []).filter(x => (x.q || '').trim() || (x.a || '').trim());
+  return custom.length ? custom : getDefaultTourQas(t);
+}
+
+function initDefaultQas(tourIdx) {
+  state.tours[tourIdx].qas = getDefaultTourQas(state.tours[tourIdx]);
+  renderTours();
+}
+
+function addTourQa(tourIdx) {
+  const t = state.tours[tourIdx];
+  if (!Array.isArray(t.qas)) t.qas = [];
+  t.qas.push({ q: '新問題？', a: '請輸入回覆內容...' });
+  renderTours();
+}
+
+function removeTourQa(tourIdx, qaIdx) {
+  state.tours[tourIdx].qas.splice(qaIdx, 1);
+  renderTours();
+}
+
+function moveTourQa(tourIdx, qaIdx, dir) {
+  moveItem(state.tours[tourIdx].qas, qaIdx, qaIdx + dir);
+  renderTours();
+}
+
 function renderTours() {
   updateCounts();
   const container = document.getElementById('toursList');
@@ -1167,6 +1230,40 @@ function renderTours() {
       <div>
         <label class="text-xs text-gray-500">⚠️ 注意事項（一行一點，若留空則官網自動隱藏此區塊）</label>
         <textarea rows="3" oninput="state.tours[${i}].notes=this.value" placeholder="例如：\n請於出發前 15 分鐘抵達集合地點\n如遇天候因素將視情況調整行程" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm mt-1">${escHtml(t.notes || '')}</textarea>
+      </div>
+
+      <!-- 快問快答自訂 -->
+      <div class="bg-slate-50 rounded-xl p-4 space-y-3 border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-gray-700">🤖 快問快答小幫手（自訂問題與回覆）</div>
+            <div class="text-[11px] text-gray-400">若留空會自動使用系統預設的 5 個問答；想修改其中幾題可先按「帶入預設問答來改」</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="initDefaultQas(${i})" class="text-xs px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 hover:bg-amber-50 font-medium">✨ 帶入預設問答來改</button>
+            <button type="button" onclick="addTourQa(${i})" class="text-xs px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium">＋ 新增問答</button>
+          </div>
+        </div>
+        ${(t.qas && t.qas.length) ? t.qas.map((qa, qi) => `
+          <div class="bg-white p-3 rounded-lg border border-gray-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">問答 ${qi + 1}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="moveTourQa(${i},${qi},-1)" ${qi===0?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↑</button>
+                <button type="button" onclick="moveTourQa(${i},${qi},1)" ${qi===t.qas.length-1?'disabled':''} class="px-1.5 py-0.5 rounded border border-gray-200 text-[11px] text-gray-500 hover:bg-amber-50 disabled:opacity-30">↓</button>
+                <button type="button" onclick="removeTourQa(${i},${qi})" class="ml-1 text-xs text-red-400 hover:text-red-600">✕</button>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-gray-400">問題按鈕文字</label>
+              <input value="${escAttr(qa.q)}" oninput="state.tours[${i}].qas[${qi}].q=this.value" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm font-medium" />
+            </div>
+            <div>
+              <label class="text-[11px] text-gray-400">小幫手回覆內容（支援換行）</label>
+              <textarea rows="3" oninput="state.tours[${i}].qas[${qi}].a=this.value" class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm">${escHtml(qa.a)}</textarea>
+            </div>
+          </div>
+        `).join('') : '<div class="text-xs text-gray-400">目前使用系統預設問答（點右上角「帶入預設問答來改」或「新增問答」即可自訂）。</div>'}
       </div>
     </div>
   `).join('');
@@ -1913,11 +2010,9 @@ function generateTourDetailHtml(t) {
         </div>
       </div>
       <div class="p-3.5 sm:p-4 bg-white border-t border-slate-100 flex flex-wrap gap-2">
-        <button type="button" onclick="askTourQa('intro')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">✨ 簡單介紹這套行程？</button>
-        <button type="button" onclick="askTourQa('price')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">💰 開團日期與價格如何？</button>
-        <button type="button" onclick="askTourQa('spots')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">📍 會經過哪些特色景點？</button>
-        <button type="button" onclick="askTourQa('notes')" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">⚠️ 有哪些注意事項？</button>
-        <button type="button" onclick="askTourQa('custom')" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">💬 特殊需求 / 聯絡真人客服</button>
+        ${getEffectiveTourQas(t).map((qa, idx) => `
+          <button type="button" onclick="askTourQa(${idx})" class="px-3.5 py-1.5 rounded-full border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">${escHtml(qa.q)}</button>
+        `).join('')}
       </div>
     </section>
 
@@ -2022,39 +2117,10 @@ function generateTourDetailHtml(t) {
       var isHidden = el.classList.toggle('hidden');
       btn.textContent = isHidden ? '🗺️ 展開地圖' : '🗺️ 收起地圖';
     }
-    var TOUR_QA_DATA = ${JSON.stringify((() => {
-      const plans = getTourPlans(t);
-      const planLines = plans.map(pl => '• ' + (pl.name || '標準方案') + '：' + (pl.price || t.price || '依預訂頁為主')).join('<br>');
-      const spots = (t.itinerary || []).map(it => (it.location || '').trim()).filter(Boolean);
-      const spotText = spots.length
-        ? '這趟行程預計走訪以下地點：<br>' + spots.map(x => '• ' + escHtml(x)).join('<br>')
-        : (feats.length ? '本行程主打亮點包含：<br>' + feats.map(x => '• ' + escHtml(x)).join('<br>') : escHtml(t.summary || '詳細景點請參考上方行程介紹。'));
-      const noteArr = (t.notes || '').split('\n').map(x => x.trim()).filter(Boolean);
-      const noteText = (noteArr.length ? noteArr.map(x => '• ' + escHtml(x)).join('<br>') + '<br>' : '')
-        + '• 若有不佔位兒童、加床或其他特殊報價需求，請透過表單或官方 LINE 聯繫專人。';
-      return {
-        intro: {
-          q: '簡單介紹這套行程？',
-          a: escHtml(t.summary || '') + (feats.length ? '<br><br><b>✨ 行程亮點：</b><br>' + feats.map(x => '• ' + escHtml(x)).join('<br>') : '')
-        },
-        price: {
-          q: '開團日期與價格如何？',
-          a: '目前提供以下方案參考價格：<br>' + planLines + '<br><br>※ 實際開團日期與付款金額，請點擊上方「立即線上預訂」查看最新梯次。'
-        },
-        spots: {
-          q: '會經過哪些特色景點？',
-          a: spotText
-        },
-        notes: {
-          q: '有哪些注意事項？',
-          a: noteText
-        },
-        custom: {
-          q: '特殊需求 / 聯絡真人客服',
-          a: '沒問題！如果有包團、客製化路線或特殊報價需求，歡迎直接點擊右下角「LINE」加好友，或回到 <a href="../index.html#contact" class="text-amber-700 font-semibold underline">線上諮詢表單</a> 留言，專人會盡快回覆您！'
-        }
-      };
-    })()).replace(/<\//g, '<\\/')};
+    var TOUR_QA_DATA = ${JSON.stringify(getEffectiveTourQas(t).map(qa => ({
+      q: escHtml(qa.q || ''),
+      a: escHtml(qa.a || '').replace(/\n/g, '<br>')
+    }))).replace(/<\//g, '<\\/')};
 
     function askTourQa(key) {
       var item = TOUR_QA_DATA[key];
