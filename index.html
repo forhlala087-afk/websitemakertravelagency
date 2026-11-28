@@ -1504,7 +1504,7 @@ function buildLayout({ title, desc, ogImage, prefix, bodyHtml, inlineMode }) {
   </footer>
 
   <!-- Floating LINE Button -->
-  ${s.lineUrl ? `<a href="${escAttr(s.lineUrl)}" target="_blank" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-full bg-green-600 hover:bg-green-700 text-white font-semibold text-sm shadow-lg flex items-center gap-2 transition hover:-translate-y-0.5">💬 LINE 專人諮詢</a>` : ''}
+  ${s.lineUrl ? `<a href="${escAttr(s.lineUrl)}" target="_blank" class="fixed bottom-4 right-4 md:bottom-5 md:right-5 z-50 px-3 py-2 md:px-4 md:py-2.5 rounded-full bg-green-600/95 hover:bg-green-700 text-white font-semibold text-xs md:text-sm shadow-md flex items-center gap-1.5 transition hover:-translate-y-0.5">💬 <span>LINE<span class="hidden md:inline"> 專人諮詢</span></span></a>` : ''}
 </body>
 </html>`;
 }
