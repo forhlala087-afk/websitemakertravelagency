@@ -2101,6 +2101,25 @@ function generateTourDetailHtml(t) {
     })()}
   </article>
   <script>
+        (function() {
+      function alignHighlights() {
+        if (window.innerWidth < 1024) return;
+        if (window.location.hash) return;
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (nav && nav.type === 'back_forward') return;
+        if (window.scrollY > 5) return;
+        var h2s = document.querySelectorAll('h2');
+        var box = null;
+        for (var i = 0; i < h2s.length; i++) {
+          if (h2s[i].textContent.indexOf('行程亮點') !== -1) { box = h2s[i].parentElement; break; }
+        }
+        if (!box) return;
+        var target = box.getBoundingClientRect().top + window.scrollY - window.innerHeight;
+        if (target > 0) window.scrollTo({ top: target, left: 0, behavior: 'instant' });
+      }
+      if (document.readyState === 'complete') alignHighlights();
+      else window.addEventListener('load', alignHighlights);
+    })();
     function selectTourPlan(btn) {
       document.querySelectorAll('.plan-opt-btn').forEach(function(b) {
         b.className = 'plan-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition flex items-center justify-between gap-2 border border-slate-200 bg-white text-slate-700 hover:border-amber-300 font-medium';
