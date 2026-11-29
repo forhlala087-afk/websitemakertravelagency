@@ -1113,18 +1113,17 @@ function renderTours() {
           <label class="text-xs text-gray-500">預訂連結（Rezio / Klook / LINE 等）</label>
           <input value="${escAttr(t.bookingUrl)}" oninput="state.tours[${i}].bookingUrl=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
         </div>
-        <div class="md:col-span-2">
+               <div class="md:col-span-2">
           <label class="text-xs text-gray-500">
-            封面照片
-            <span class="ml-1 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[11px]">建議尺寸：1200 × 750 px（16:10 橫圖，自動轉 WebP）</span>
+            封面照片（行程頁頂部滿版大圖）
+            <span class="ml-1 inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[11px]">建議尺寸：1920 × 900 px（寬景橫圖，自動轉 WebP；主體請放中間，手機版會裁掉左右兩側）</span>
           </label>
           <div class="flex flex-wrap items-center gap-3 mt-1.5">
-            <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.tours[${i}].coverImage=id; renderTours(); }, 1400)" class="text-xs" />
-            <button type="button" onclick="openCropperForSlot((id)=>{ state.tours[${i}].coverImage=id; renderTours(); }, 1200, 750)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
+            <input type="file" accept="image/*" onchange="directImageUpload(event, (id)=>{ state.tours[${i}].coverImage=id; renderTours(); }, 1920)" class="text-xs" />
+            <button type="button" onclick="openCropperForSlot((id)=>{ state.tours[${i}].coverImage=id; renderTours(); }, 1920, 900)" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition">✂️ 裁圖並上傳</button>
             ${t.coverImage && imagesStore[t.coverImage] ? `<img src="${imagesStore[t.coverImage]}" class="h-12 rounded shadow-sm" />` : '<span class="text-xs text-gray-400">尚未上傳</span>'}
           </div>
         </div>
-        <div class="md:col-span-2">
           <label class="text-xs text-gray-500">簡短摘要（顯示在卡片上）</label>
           <textarea rows="2" oninput="state.tours[${i}].summary=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(t.summary)}</textarea>
         </div>
@@ -1933,13 +1932,12 @@ function generateTourDetailHtml(t) {
   const img = getImgSrc(t.coverImage, '../', false);
   const feats = (t.highlights||'').split('\n').filter(Boolean);
   const body = `
-  <article class="max-w-6xl mx-auto px-5 py-10 md:py-12">
+    ${img ? `<div class="w-full bg-slate-100"><img src="${img}" alt="${escAttr(t.title)}" class="block w-full aspect-[3/2] sm:aspect-[16/9] lg:aspect-[21/9] max-h-[560px] object-cover" /></div>` : ''}
+  <article class="max-w-6xl mx-auto px-5 py-8 md:py-10">
     <div class="text-xs font-medium text-slate-500 mb-5"><a href="../index.html" class="hover:text-amber-600">首頁</a> <span class="mx-1.5 text-slate-300">/</span> <a href="../tours.html" class="hover:text-amber-600">我們的行程</a> <span class="mx-1.5 text-slate-300">/</span> <span class="text-slate-700">${escHtml(t.region)}</span></div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
       <div class="lg:col-span-8 space-y-6">
-        <div class="aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200/80">
-          ${img ? `<img src="${img}" alt="${escAttr(t.title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center bg-amber-50 text-amber-700 font-bold text-xl">${escHtml(t.title)}</div>`}
-        </div>
+    
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">${escHtml(t.region)}</span>
           <span class="px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-xs font-semibold">${escHtml(t.duration)}</span>
