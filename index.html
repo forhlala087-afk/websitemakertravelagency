@@ -1933,9 +1933,9 @@ function generateTourDetailHtml(t) {
   const img = getImgSrc(t.coverImage, '../', false);
   const feats = (t.highlights||'').split('\n').filter(Boolean);
   const body = `
-  <article class="max-w-5xl mx-auto px-5 py-10 md:py-12">
+  <article class="max-w-6xl mx-auto px-5 py-10 md:py-12">
     <div class="text-xs font-medium text-slate-500 mb-5"><a href="../index.html" class="hover:text-amber-600">首頁</a> <span class="mx-1.5 text-slate-300">/</span> <a href="../tours.html" class="hover:text-amber-600">我們的行程</a> <span class="mx-1.5 text-slate-300">/</span> <span class="text-slate-700">${escHtml(t.region)}</span></div>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
       <div class="lg:col-span-8 space-y-6">
         <div class="aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200/80">
           ${img ? `<img src="${img}" alt="${escAttr(t.title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center bg-amber-50 text-amber-700 font-bold text-xl">${escHtml(t.title)}</div>`}
