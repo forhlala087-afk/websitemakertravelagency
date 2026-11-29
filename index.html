@@ -1124,6 +1124,7 @@ function renderTours() {
             ${t.coverImage && imagesStore[t.coverImage] ? `<img src="${imagesStore[t.coverImage]}" class="h-12 rounded shadow-sm" />` : '<span class="text-xs text-gray-400">尚未上傳</span>'}
           </div>
         </div>
+        <div class="md:col-span-2">
           <label class="text-xs text-gray-500">簡短摘要（顯示在卡片上）</label>
           <textarea rows="2" oninput="state.tours[${i}].summary=this.value" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">${escHtml(t.summary)}</textarea>
         </div>
